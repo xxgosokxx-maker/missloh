@@ -432,7 +432,7 @@ export function StoryPlayer(props: Props) {
           </span>
         </div>
 
-        <div className="relative mx-auto aspect-square w-full max-w-[440px] overflow-hidden rounded-3xl bg-ink-100 shadow-lift ring-1 ring-ink-100">
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] overflow-hidden rounded-3xl bg-ink-100 shadow-lift ring-1 ring-ink-100">
           {scene.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img

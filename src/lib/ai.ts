@@ -159,13 +159,13 @@ export async function renderSceneImage(opts: {
 Art style: ${opts.imageStyle}.
 Characters (keep them visually consistent with the reference): ${opts.characters}
 New scene to illustrate (this is what must be drawn, it is different from the reference): ${opts.imagePrompt}
-Produce a single new illustration showing the new scene above, no panels, no borders.
+Produce a single new illustration in LANDSCAPE orientation (wider than tall) showing the new scene above, no panels, no borders.
 ${NO_TEXT_RULE}`
-    : `Generate the opening page of a children's picture book as a single illustration.
+    : `Generate the opening page of a children's picture book as a single illustration in LANDSCAPE orientation (wider than tall).
 Art style: ${opts.imageStyle}.
 Characters (draw them consistently so later pages can reference this image): ${opts.characters}
 Scene: ${opts.imagePrompt}
-Produce a single illustration, no panels, no borders.
+Produce a single illustration in LANDSCAPE orientation (wider than tall), no panels, no borders.
 ${NO_TEXT_RULE}`;
 
   const parts: Array<
