@@ -112,7 +112,9 @@ export async function POST(req: Request) {
     (s, idx) => {
       if (idx === 0) {
         return anchor
-          ? uploadRenderedImage(anchor, scenePath(0)).catch((err) => {
+          ? uploadRenderedImage(anchor, scenePath(0), {
+              forceLandscape: true,
+            }).catch((err) => {
               console.error(`[scene 0] upload failed:`, err);
               return null;
             })
@@ -126,7 +128,9 @@ export async function POST(req: Request) {
             characters,
             referenceImage: anchor ?? undefined,
           });
-          return await uploadRenderedImage(rendered, scenePath(idx));
+          return await uploadRenderedImage(rendered, scenePath(idx), {
+            forceLandscape: true,
+          });
         } catch (err) {
           console.error(`[scene ${idx}] image failed:`, err);
           return null;

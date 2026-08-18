@@ -144,6 +144,8 @@ export type RenderedImage = { data: string; mime: string };
 const IMAGE_MAX_DIMENSION = 1024;
 const WEBP_QUALITY = 80;
 const RENDERED_IMAGE_MIME = "image/webp";
+const SCENE_IMAGE_ASPECT_RATIO = "4:3";
+const SCENE_IMAGE_RATIO = 4 / 3;
 
 export async function renderSceneImage(opts: {
   imagePrompt: string;
@@ -159,13 +161,13 @@ export async function renderSceneImage(opts: {
 Art style: ${opts.imageStyle}.
 Characters (keep them visually consistent with the reference): ${opts.characters}
 New scene to illustrate (this is what must be drawn, it is different from the reference): ${opts.imagePrompt}
-Produce a single new illustration in LANDSCAPE orientation (wider than tall) showing the new scene above, no panels, no borders.
+Produce a single new illustration in LANDSCAPE orientation (wider than tall, 4:3 aspect ratio) showing the new scene above, no panels, no borders.
 ${NO_TEXT_RULE}`
-    : `Generate the opening page of a children's picture book as a single illustration in LANDSCAPE orientation (wider than tall).
+    : `Generate the opening page of a children's picture book as a single illustration in LANDSCAPE orientation (wider than tall, 4:3 aspect ratio).
 Art style: ${opts.imageStyle}.
 Characters (draw them consistently so later pages can reference this image): ${opts.characters}
 Scene: ${opts.imagePrompt}
-Produce a single illustration in LANDSCAPE orientation (wider than tall), no panels, no borders.
+Produce a single illustration in LANDSCAPE orientation (wider than tall, 4:3 aspect ratio), no panels, no borders.
 ${NO_TEXT_RULE}`;
 
   const parts: Array<
@@ -189,18 +191,35 @@ ${NO_TEXT_RULE}`;
     "HARM_CATEGORY_CIVIC_INTEGRITY",
   ].map((category) => ({ category, threshold: "BLOCK_ONLY_HIGH" }));
 
-  const res = await fetchWithRetry(
-    `${GEMINI_BASE}/models/gemini-3.1-flash-image-preview:generateContent?key=${GEMINI_KEY()}`,
-    {
+  const url = `${GEMINI_BASE}/models/gemini-3.1-flash-image-preview:generateContent?key=${GEMINI_KEY()}`;
+  const baseBody = {
+    contents: [{ parts }],
+    safetySettings: SAFETY_OFF,
+  };
+  const configWithAspect = {
+    ...baseBody,
+    generationConfig: {
+      responseModalities: ["IMAGE"],
+      imageConfig: { aspectRatio: SCENE_IMAGE_ASPECT_RATIO },
+    },
+  };
+  const configBare = {
+    ...baseBody,
+    generationConfig: { responseModalities: ["IMAGE"] },
+  };
+
+  let res = await fetchWithRetry(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(configWithAspect),
+  });
+  if (res.status === 400) {
+    res = await fetchWithRetry(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: { responseModalities: ["IMAGE"] },
-        safetySettings: SAFETY_OFF,
-      }),
-    }
-  );
+      body: JSON.stringify(configBare),
+    });
+  }
   if (!res.ok) {
     throw new Error(`Gemini image failed: ${res.status} ${await res.text()}`);
   }
@@ -312,10 +331,25 @@ ${NO_TEXT_RULE}`;
 
 export async function uploadRenderedImage(
   img: RenderedImage,
-  pathname: string
+  pathname: string,
+  opts: { forceLandscape?: boolean } = {}
 ): Promise<string> {
   const raw = Buffer.from(img.data, "base64");
-  const webp = await sharp(raw)
+  let pipeline = sharp(raw);
+  if (opts.forceLandscape) {
+    const meta = await pipeline.metadata();
+    const w = meta.width ?? 0;
+    const h = meta.height ?? 0;
+    if (w > 0 && h > 0 && w <= h) {
+      const targetW = Math.min(w, IMAGE_MAX_DIMENSION);
+      const targetH = Math.round(targetW / SCENE_IMAGE_RATIO);
+      pipeline = pipeline.resize(targetW, targetH, {
+        fit: "cover",
+        position: "centre",
+      });
+    }
+  }
+  const webp = await pipeline
     .resize(IMAGE_MAX_DIMENSION, IMAGE_MAX_DIMENSION, {
       fit: "inside",
       withoutEnlargement: true,
