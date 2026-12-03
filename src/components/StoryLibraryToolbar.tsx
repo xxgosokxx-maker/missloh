@@ -58,14 +58,23 @@ export function StoryLibraryToolbar({
           aria-hidden
           className="pointer-events-none absolute left-3 text-ink-400"
         >
-          ⌕
+          <svg
+            className="h-3.5 w-3.5"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <circle cx="9" cy="9" r="5.5" />
+            <path d="M13.2 13.2 17 17" strokeLinecap="round" />
+          </svg>
         </span>
         <input
           type="search"
           value={draft}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search titles…"
-          className="w-full rounded-full border border-ink-200 bg-white/80 py-1.5 pl-8 pr-3 text-xs font-medium text-ink-700 shadow-sm outline-none transition placeholder:text-ink-400 hover:bg-white focus:border-brand-400 focus:ring-2 focus:ring-brand-100 sm:w-56"
+          className="w-full rounded-full border border-ink-200 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-ink-700 shadow-sm outline-none transition placeholder:text-ink-400 hover:border-ink-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-56"
         />
       </label>
       <label className="inline-flex items-center gap-2">
@@ -74,7 +83,7 @@ export function StoryLibraryToolbar({
           value={sort}
           onChange={(e) => update({ sort: e.target.value as SortKey })}
           disabled={pending}
-          className="rounded-full border border-ink-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-ink-700 shadow-sm outline-none transition hover:bg-white focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+          className="rounded-full border border-ink-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 shadow-sm outline-none transition hover:border-ink-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
         >
           <option value="difficulty">Sort: Difficulty</option>
           <option value="title">Sort: Title (A–Z)</option>
@@ -86,7 +95,7 @@ export function StoryLibraryToolbar({
         className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
           showArchived
             ? "border-brand-300 bg-brand-50 text-brand-700"
-            : "border-ink-200 bg-white/80 text-ink-600 hover:bg-white"
+            : "border-ink-200 bg-white text-ink-600 hover:border-ink-300"
         }`}
       >
         <input

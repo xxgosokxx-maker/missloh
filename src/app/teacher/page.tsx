@@ -152,7 +152,10 @@ export default async function TeacherStoriesPage({
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-3xl tracking-tight text-ink-900">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500">
+              Library
+            </div>
+            <h2 className="font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
               Your stories
             </h2>
             <p className="mt-1 text-sm text-ink-500">
@@ -206,7 +209,7 @@ export default async function TeacherStoriesPage({
                   : `No ${activeLang} stories yet.`}
               </div>
             ) : (
-              <ul className="grid gap-2 sm:grid-cols-2">
+              <ul className="grid gap-3 sm:grid-cols-2">
                 {visibleStories.map((s) => (
                   <StoryCard
                     key={s.id}
@@ -220,7 +223,7 @@ export default async function TeacherStoriesPage({
             )}
 
             {showArchived && visibleArchived.length > 0 && (
-              <details className="group rounded-3xl border border-ink-100 bg-ink-50/60 backdrop-blur-sm">
+              <details className="group rounded-2xl border border-ink-100 bg-white shadow-soft">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
                   <Chevron className="group-open:rotate-180" />
                   <span className="font-display text-lg tracking-tight text-ink-700">
@@ -228,7 +231,7 @@ export default async function TeacherStoriesPage({
                   </span>
                   <span className="badge">{visibleArchived.length}</span>
                 </summary>
-                <ul className="grid gap-2 border-t border-ink-100 px-3 py-3 sm:grid-cols-2">
+                <ul className="grid gap-3 border-t border-ink-100 px-3 py-3 sm:grid-cols-2">
                   {sortStories(visibleArchived).map((s) => (
                     <StoryCard
                       key={s.id}
@@ -264,11 +267,11 @@ function StoryCard({
 
   return (
     <li>
-      <div className="card !p-3">
+      <div className="card !p-3 transition hover:border-ink-200 hover:shadow-lift">
         <div className="flex items-start gap-3">
           <Link
             href={`/teacher/stories/${story.id}`}
-            className="block h-14 w-14 flex-none overflow-hidden rounded-xl bg-ink-100 ring-1 ring-ink-100 transition hover:ring-brand-300"
+            className="block h-16 w-16 flex-none overflow-hidden rounded-lg bg-ink-100 ring-1 ring-ink-100 transition hover:ring-brand-300"
             aria-label={`Open ${story.title}`}
           >
             {thumbUrl ? (
@@ -287,7 +290,7 @@ function StoryCard({
           <div className="min-w-0 flex-1">
             <Link
               href={`/teacher/stories/${story.id}`}
-              className="block truncate text-sm font-medium text-ink-900 transition hover:text-brand-600"
+              className="block truncate text-sm font-semibold text-ink-900 transition hover:text-brand-600"
             >
               {story.title}
             </Link>

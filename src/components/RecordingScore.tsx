@@ -49,7 +49,7 @@ export function RecordingScore({
   const isStudent = Boolean(coach);
   if (score == null) {
     return (
-      <div className="mt-2 space-y-1 rounded-2xl border border-dashed border-ink-200 bg-white/60 p-3 text-xs text-ink-500">
+      <div className="mt-2 space-y-1 rounded-xl border border-dashed border-ink-200 bg-white p-3 text-xs text-ink-500">
         {coach && <CoachByline name={coach} />}
         <div>{isStudent ? "Not yet evaluated" : "— / 5 · Not yet evaluated"}</div>
       </div>
@@ -57,7 +57,7 @@ export function RecordingScore({
   }
   const pill = scoreStyle[score] ?? "bg-ink-100 text-ink-800 ring-ink-200";
   return (
-    <div className="mt-2 space-y-2 rounded-2xl border border-ink-100 bg-white/80 p-3">
+    <div className="mt-2 space-y-2 rounded-xl border border-ink-100 bg-white p-3">
       {coach && <CoachByline name={coach} />}
       <div className="flex flex-wrap items-center gap-2">
         {!isStudent && (

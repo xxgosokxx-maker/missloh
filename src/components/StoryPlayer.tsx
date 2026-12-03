@@ -395,7 +395,7 @@ export function StoryPlayer(props: Props) {
 
   return (
     <div className="space-y-5">
-      <div className="card space-y-6 p-4 sm:p-8">
+      <div className="card space-y-6 p-4 sm:p-6 lg:p-8">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1.5">
             <span className="badge">
@@ -411,7 +411,7 @@ export function StoryPlayer(props: Props) {
                     key={dir}
                     disabled={moving || deleting || atEdge}
                     onClick={() => moveScene(dir)}
-                    className="grid h-7 w-7 place-items-center rounded-full border border-ink-200 bg-white/80 text-ink-600 transition hover:bg-white hover:text-brand-700 disabled:opacity-30"
+                    className="grid h-7 w-7 place-items-center rounded-full border border-ink-200 bg-white text-ink-600 transition hover:border-ink-300 hover:bg-ink-50 hover:text-brand-700 disabled:opacity-30"
                     title={label}
                     aria-label={label}
                   >
@@ -423,7 +423,7 @@ export function StoryPlayer(props: Props) {
           </div>
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ink-100">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600 transition-all duration-500"
+              className="h-full rounded-full bg-brand-500 transition-all duration-500"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -432,7 +432,7 @@ export function StoryPlayer(props: Props) {
           </span>
         </div>
 
-        <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] overflow-hidden rounded-3xl bg-ink-100 shadow-lift ring-1 ring-ink-100">
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] overflow-hidden rounded-2xl bg-ink-100 shadow-soft ring-1 ring-ink-100">
           {scene.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -447,7 +447,7 @@ export function StoryPlayer(props: Props) {
           )}
         </div>
 
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-50 via-white to-accent-50 px-6 py-8 ring-1 ring-ink-100">
+        <div className="relative overflow-hidden rounded-2xl border border-ink-100 bg-white px-6 py-8 shadow-soft">
           {editing ? (
             <div className="space-y-3">
               <textarea
@@ -455,7 +455,7 @@ export function StoryPlayer(props: Props) {
                 onChange={(e) => setDraft(e.target.value)}
                 disabled={savingEdit}
                 rows={3}
-                className="input w-full text-center font-display leading-[1.1] tracking-tight text-ink-900"
+                className="input w-full resize-none text-center font-display leading-[1.1] tracking-tight text-ink-900"
                 style={{ fontSize: "clamp(1.25rem, 3vw, 2rem)" }}
                 autoFocus
               />
@@ -605,7 +605,7 @@ export function StoryPlayer(props: Props) {
         )}
 
         {(mode === "practice" || mode === "review") && studentUrl && (
-          <div className="rounded-2xl border border-ink-100 bg-ink-50/70 p-4">
+          <div className="rounded-xl border border-ink-100 bg-ink-50 p-4">
             <div className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-500">
               Student's audio
             </div>
@@ -621,7 +621,7 @@ export function StoryPlayer(props: Props) {
             )}
             {mode === "practice" &&
               (scoring[scene.id] ? (
-                <div className="mt-2 space-y-1 rounded-2xl border border-dashed border-brand-200 bg-white/60 p-3 text-xs text-ink-500">
+                <div className="mt-2 space-y-1 rounded-xl border border-dashed border-brand-200 bg-white p-3 text-xs text-ink-500">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-brand-700">
                     <span aria-hidden>🎓</span>
                     <span>Virtual Coach Miss Luna</span>
@@ -635,7 +635,7 @@ export function StoryPlayer(props: Props) {
                   </div>
                 </div>
               ) : inaudible[scene.id] ? (
-                <div className="mt-2 space-y-1 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <div className="mt-2 space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-brand-700">
                     <span aria-hidden>🎓</span>
                     <span>Virtual Coach Miss Luna</span>

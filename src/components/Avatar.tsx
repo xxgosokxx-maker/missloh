@@ -40,7 +40,7 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className={`${cls} grid place-items-center bg-gradient-to-br from-accent-300 to-brand-400 font-semibold text-white shadow-soft`}
+      className={`${cls} grid place-items-center bg-brand-600 font-semibold text-white shadow-sm`}
     >
       {initial}
     </span>

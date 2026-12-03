@@ -11,14 +11,14 @@ export default {
       colors: {
         ink: {
           50: "#f8f7f5",
-          100: "#eeece7",
-          200: "#d9d5cc",
-          300: "#b5afa1",
-          400: "#87806f",
-          500: "#5f5849",
-          600: "#48433a",
-          700: "#34302a",
-          800: "#23201c",
+          100: "#efede8",
+          200: "#e1ded6",
+          300: "#c5c0b4",
+          400: "#928b7c",
+          500: "#6c6558",
+          600: "#514b41",
+          700: "#3a362e",
+          800: "#24211c",
           900: "#16140f",
         },
         brand: {
@@ -28,10 +28,10 @@ export default {
           300: "#ffa588",
           400: "#ff7a52",
           500: "#f85a2c",
-          600: "#e43f15",
-          700: "#bd2f10",
-          800: "#962612",
-          900: "#7a2114",
+          600: "#cc3a12",
+          700: "#a82c0d",
+          800: "#872410",
+          900: "#701f0e",
         },
         accent: {
           50: "#fefbea",
@@ -47,16 +47,16 @@ export default {
         },
       },
       boxShadow: {
-        soft: "0 1px 2px rgb(22 20 15 / 0.04), 0 8px 24px -8px rgb(22 20 15 / 0.08)",
-        lift: "0 4px 12px -2px rgb(22 20 15 / 0.06), 0 18px 40px -12px rgb(22 20 15 / 0.15)",
-        glow: "0 10px 30px -10px rgb(248 90 44 / 0.45)",
+        soft: "0 1px 2px rgb(22 20 15 / 0.04), 0 4px 16px -8px rgb(22 20 15 / 0.10)",
+        lift: "0 16px 48px -20px rgb(22 20 15 / 0.24)",
+        glow: "0 10px 30px -14px rgb(248 90 44 / 0.45)",
       },
       borderRadius: {
         "4xl": "2rem",
       },
       backgroundImage: {
-        "paper":
-          "radial-gradient(ellipse at top, rgb(255 244 241 / 0.6), transparent 60%), radial-gradient(ellipse at bottom right, rgb(254 251 234 / 0.6), transparent 55%)",
+        paper:
+          "radial-gradient(ellipse at top, rgb(255 244 241 / 0.55), transparent 60%), radial-gradient(ellipse at bottom right, rgb(254 251 234 / 0.5), transparent 55%)",
       },
     },
   },

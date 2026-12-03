@@ -158,7 +158,7 @@ export function AddSceneForm({ storyId }: { storyId: string }) {
         role="region"
         aria-label="Scene image: drag, drop, paste, or browse"
         className={`relative h-40 w-full overflow-hidden rounded-2xl border-2 border-dashed text-sm text-ink-500 outline-none transition focus-visible:ring-2 focus-visible:ring-brand-400 sm:h-40 ${
-          hover ? "border-brand-500 bg-brand-50/70" : "border-ink-200 bg-white/60 hover:bg-white"
+          hover ? "border-brand-500 bg-brand-50/70" : "border-ink-200 bg-white hover:border-ink-300"
         } ${loading ? "pointer-events-none opacity-60" : ""}`}
       >
         {preview ? (

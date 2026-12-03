@@ -91,7 +91,7 @@ export default async function TeacherReviewPage({
             size="lg"
           />
           <div className="min-w-0">
-            <h1 className="font-display text-4xl tracking-tight text-ink-900">
+            <h1 className="font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
               {displayName(student.name)}
             </h1>
             <div className="mt-1 text-sm text-ink-600">

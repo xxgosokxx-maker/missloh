@@ -98,8 +98,8 @@ export function AvatarPicker({
                       disabled={pending !== null}
                       className={`group relative flex w-full flex-col items-center gap-2 rounded-2xl p-3 text-xs transition disabled:opacity-50 ${
                         isSelected
-                          ? "bg-gradient-to-br from-brand-50 to-accent-50 ring-2 ring-brand-400"
-                          : "ring-1 ring-ink-100 hover:ring-brand-200"
+                          ? "bg-brand-50 ring-2 ring-brand-500"
+                          : "ring-1 ring-ink-100 hover:ring-ink-300"
                       }`}
                     >
                       <img

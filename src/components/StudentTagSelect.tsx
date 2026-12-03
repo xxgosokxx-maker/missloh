@@ -43,7 +43,7 @@ export function StudentTagSelect({
       onChange={(e) => onChange(e.target.value as Option)}
       disabled={pending}
       aria-label="Student language tag"
-      className="rounded-full border border-ink-200 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-ink-700 shadow-sm outline-none transition hover:bg-white focus:border-brand-400 focus:ring-2 focus:ring-brand-100 disabled:opacity-50"
+      className="rounded-full border border-ink-200 bg-white px-2.5 py-1 text-[11px] font-medium text-ink-700 shadow-sm outline-none transition hover:border-ink-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50"
     >
       <option value="">No tag</option>
       <option value="French">French</option>

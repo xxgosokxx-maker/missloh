@@ -22,9 +22,7 @@ export function StudentSignInForm() {
   return (
     <form onSubmit={onSubmit} className="mt-6 space-y-4">
       <div>
-        <label className="block text-xs font-medium uppercase tracking-wide text-ink-600">
-          Class code
-        </label>
+        <label className="label">Class code</label>
         <input
           name="classCode"
           type="text"
@@ -33,14 +31,12 @@ export function StudentSignInForm() {
           autoCorrect="off"
           spellCheck={false}
           required
-          className="input mt-1.5 w-full text-lg"
+          className="input text-base"
           placeholder="e.g. class-2026"
         />
       </div>
       <div>
-        <label className="block text-xs font-medium uppercase tracking-wide text-ink-600">
-          Your PIN
-        </label>
+        <label className="label">Your PIN</label>
         <input
           name="pin"
           type="text"
@@ -49,19 +45,19 @@ export function StudentSignInForm() {
           maxLength={6}
           autoComplete="off"
           required
-          className="input mt-1.5 w-full text-center font-mono text-3xl tracking-[0.4em]"
+          className="input text-center font-mono text-3xl tracking-[0.4em]"
           placeholder="······"
         />
       </div>
       {error && (
-        <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className="btn-primary w-full justify-center text-base"
+        className="btn-primary w-full justify-center py-3 text-base"
       >
         {pending ? "Signing in…" : "Sign in"}
       </button>

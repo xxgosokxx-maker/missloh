@@ -12,7 +12,7 @@ export default function StudentGuidePage() {
         >
           ← Back to your stories
         </Link>
-        <h1 className="mt-2 font-display text-4xl tracking-tight text-ink-900">
+        <h1 className="mt-2 font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
           How it works
         </h1>
         <p className="mt-2 text-sm text-ink-600">
@@ -22,7 +22,7 @@ export default function StudentGuidePage() {
 
       <section className="card space-y-3 p-6">
         <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700 font-semibold">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-sm font-semibold text-brand-700 ring-1 ring-brand-100">
             1
           </span>
           <h2 className="font-display text-xl tracking-tight text-ink-900">
@@ -38,7 +38,7 @@ export default function StudentGuidePage() {
 
       <section className="card space-y-3 p-6">
         <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700 font-semibold">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-sm font-semibold text-brand-700 ring-1 ring-brand-100">
             2
           </span>
           <h2 className="font-display text-xl tracking-tight text-ink-900">
@@ -57,7 +57,7 @@ export default function StudentGuidePage() {
 
       <section className="card space-y-3 p-6">
         <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700 font-semibold">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-sm font-semibold text-brand-700 ring-1 ring-brand-100">
             3
           </span>
           <h2 className="font-display text-xl tracking-tight text-ink-900">
@@ -81,7 +81,7 @@ export default function StudentGuidePage() {
 
       <section className="card space-y-3 p-6">
         <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700 font-semibold">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-sm font-semibold text-brand-700 ring-1 ring-brand-100">
             4
           </span>
           <h2 className="font-display text-xl tracking-tight text-ink-900">
@@ -129,7 +129,7 @@ export default function StudentGuidePage() {
 
       <section className="card space-y-3 p-6">
         <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700 font-semibold">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-sm font-semibold text-brand-700 ring-1 ring-brand-100">
             5
           </span>
           <h2 className="font-display text-xl tracking-tight text-ink-900">
@@ -145,7 +145,7 @@ export default function StudentGuidePage() {
 
       <section className="card space-y-3 p-6">
         <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-100 text-brand-700 font-semibold">
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-sm font-semibold text-brand-700 ring-1 ring-brand-100">
             6
           </span>
           <h2 className="font-display text-xl tracking-tight text-ink-900">
@@ -160,7 +160,7 @@ export default function StudentGuidePage() {
         </p>
       </section>
 
-      <section className="card space-y-3 bg-gradient-to-br from-brand-50 via-white to-accent-50 p-6">
+      <section className="card space-y-3 border-brand-200 bg-brand-50/50 p-6">
         <h2 className="font-display text-xl tracking-tight text-ink-900">
           Tips for a better score
         </h2>

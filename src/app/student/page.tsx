@@ -100,7 +100,10 @@ export default async function StudentHomePage() {
               />
             </Link>
             <div className="min-w-0">
-              <h1 className="font-display text-3xl tracking-tight text-ink-900">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500">
+                Student dashboard
+              </div>
+              <h1 className="font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
                 Hi, {displayName(me?.name)}
               </h1>
               <p className="mt-1 text-sm text-ink-500">
@@ -130,13 +133,16 @@ export default async function StudentHomePage() {
               <li key={a.id}>
                 <Link
                   href={`/student/story/${a.storyId}`}
-                  className="card block h-full transition hover:-translate-y-0.5 hover:shadow-lift"
+                  className="card group block h-full transition hover:-translate-y-0.5 hover:border-ink-200 hover:shadow-lift"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="font-display text-xl leading-tight tracking-tight text-ink-900">
                       {a.title}
                     </div>
-                    <span aria-hidden className="text-brand-500">
+                    <span
+                      aria-hidden
+                      className="grid h-8 w-8 flex-none place-items-center rounded-full bg-ink-100 text-sm text-ink-500 transition group-hover:bg-brand-600 group-hover:text-white"
+                    >
                       →
                     </span>
                   </div>

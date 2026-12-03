@@ -20,7 +20,7 @@ export default async function NewStoryPage() {
         >
           ← Back to stories
         </Link>
-        <h2 className="mt-2 font-display text-3xl tracking-tight text-ink-900">
+        <h2 className="mt-2 font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
           Generate a new story
         </h2>
         <p className="mt-1 text-sm text-ink-500">

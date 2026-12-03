@@ -78,7 +78,7 @@ export function ImageDropzone({
       className={`flex min-h-[8rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
         hover
           ? "border-brand-500 bg-brand-50/70"
-          : "border-ink-200 bg-white/40 hover:bg-white/70"
+          : "border-ink-200 bg-white hover:border-ink-300"
       } ${disabled ? "pointer-events-none opacity-50" : ""}`}
     >
       <input

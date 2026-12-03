@@ -63,9 +63,14 @@ export default async function TeacherStudentsPage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="font-display text-3xl tracking-tight text-ink-900">
-          Students
-        </h2>
+        <div>
+          <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500">
+            Classroom
+          </div>
+          <h2 className="font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
+            Students
+          </h2>
+        </div>
         <div className="flex items-center gap-3">
           <span className="badge">{students.length} enrolled</span>
           <CreateStudentButton />
@@ -86,7 +91,7 @@ export default async function TeacherStudentsPage() {
           const shortName = displayName(student.name);
           return (
             <li key={student.id}>
-              <details className="group card !p-0 overflow-hidden">
+              <details className="group card overflow-hidden !p-0 transition hover:border-ink-200">
                 <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
                   <Avatar
                     url={student.avatarUrl}

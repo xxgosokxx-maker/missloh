@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 type Tone = "neutral" | "amber";
 
 const toneClasses: Record<Tone, string> = {
-  neutral: "border-ink-200 bg-white/80 text-ink-600",
+  neutral: "border-ink-200 bg-ink-50 text-ink-600",
   amber: "border-amber-200 bg-amber-50 text-amber-700",
 };
 

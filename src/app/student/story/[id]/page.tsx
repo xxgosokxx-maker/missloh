@@ -51,7 +51,7 @@ export default async function StudentStoryPage({
         >
           ← Back to your stories
         </Link>
-        <h1 className="mt-2 font-display text-4xl tracking-tight text-ink-900">
+        <h1 className="mt-2 font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
           {story?.title}
         </h1>
       </div>

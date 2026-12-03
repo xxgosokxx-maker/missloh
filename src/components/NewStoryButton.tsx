@@ -37,7 +37,7 @@ export function NewStoryButton() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-2xl border border-ink-100 bg-white/95 shadow-lift backdrop-blur"
+          className="absolute right-0 z-20 mt-2 w-64 overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-lift"
         >
           <MenuLink
             href="/teacher/stories/new"
@@ -74,7 +74,7 @@ function MenuLink({
       href={href}
       role="menuitem"
       onClick={onClick}
-      className="block px-4 py-3 transition hover:bg-brand-50/60 focus:bg-brand-50/60 focus:outline-none"
+      className="block px-4 py-3 transition hover:bg-ink-50 focus:bg-ink-50 focus:outline-none"
     >
       <div className="text-sm font-medium text-ink-900">{title}</div>
       <div className="mt-0.5 text-xs text-ink-500">{description}</div>

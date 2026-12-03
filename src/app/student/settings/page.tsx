@@ -21,7 +21,10 @@ export default async function StudentSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-3xl tracking-tight text-ink-900">
+        <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500">
+          Personalise
+        </div>
+        <h2 className="font-display text-3xl tracking-tight text-ink-900 sm:text-4xl">
           Settings
         </h2>
         <p className="mt-1 text-sm text-ink-500">

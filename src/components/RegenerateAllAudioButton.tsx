@@ -48,7 +48,7 @@ export function RegenerateAllAudioButton({
       <button
         onClick={onClick}
         disabled={pending || sceneCount === 0}
-        className="rounded-full border border-ink-200 bg-white/80 px-3 py-1.5 text-xs font-medium text-ink-700 shadow-sm transition hover:bg-white hover:text-brand-700 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 shadow-sm transition hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900 disabled:opacity-50"
         title="Regenerate audio for every scene in this story"
       >
         <span aria-hidden>🔊</span>{" "}

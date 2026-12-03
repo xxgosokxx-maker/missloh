@@ -124,7 +124,7 @@ function RemixVoicePill({
         defaultChecked={defaultChecked}
         className="peer sr-only"
       />
-      <div className="flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white/80 px-3 py-2 text-xs font-medium text-ink-700 transition peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-300">
+      <div className="flex items-center justify-center gap-2 rounded-xl border border-ink-200 bg-white px-3 py-2 text-xs font-medium text-ink-700 transition hover:border-ink-300 hover:bg-ink-50 peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700 peer-checked:ring-2 peer-checked:ring-brand-500/20">
         {children}
       </div>
     </label>

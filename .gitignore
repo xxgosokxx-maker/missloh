@@ -9,3 +9,8 @@ out
 .DS_Store
 next-env.d.ts
 .drizzle
+*.tsbuildinfo
+
+# Local tooling / agent state
+.claude/
+.opencode/
