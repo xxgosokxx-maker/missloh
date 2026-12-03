@@ -22,7 +22,8 @@ Stack: **Next.js 14 (App Router) · Drizzle ORM · Neon Postgres · NextAuth v5 
    - `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` — Google OAuth client
      (redirect URI: `http://localhost:3000/api/auth/callback/google`)
    - `BLOB_READ_WRITE_TOKEN` — Vercel Blob token
-   - `GOOGLE_GENERATIVE_AI_API_KEY` — used for text (Gemini 2.5 Flash), images (Imagen 3), and TTS (Gemini 2.5 Flash TTS). Get one at https://aistudio.google.com/apikey
+   - `GOOGLE_GENERATIVE_AI_API_KEY` — used for story text (Gemini 3.1 Flash Lite) and TTS (Gemini 3.1 Flash TTS). Get one at https://aistudio.google.com/apikey
+   - `OPENROUTER_API_KEY` — used for image generation (`google/gemini-3.1-flash-lite-image`). Get one at https://openrouter.ai/keys
 3. Push schema
    ```bash
    npm run db:push
@@ -59,8 +60,8 @@ deleting a story wipes its scenes, assignments, and recordings in one go.
 ## AI pipeline
 
 `POST /api/stories` →
-1. `generateObject` on `gemini-2.5-flash` with Zod → 5–7 scenes (subtitle + imagePrompt)
-2. Per scene, in parallel: Imagen 3 (`imagen-3.0-generate-002:predict`) + Gemini TTS (`gemini-2.5-flash-preview-tts`, PCM wrapped to WAV)
+1. `generateObject` on `gemini-3.1-flash-lite` with Zod → 5–7 scenes (subtitle + imagePrompt)
+2. Per scene, in parallel: `google/gemini-3.1-flash-lite-image` via OpenRouter (first scene becomes the style/character reference for the rest) + Gemini TTS (`gemini-3.1-flash-tts-preview`, PCM wrapped to WAV)
 3. Upload each asset to Vercel Blob, save URL to Postgres
 
 ## Recordings

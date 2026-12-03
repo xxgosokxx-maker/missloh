@@ -146,6 +146,75 @@ const WEBP_QUALITY = 80;
 const RENDERED_IMAGE_MIME = "image/webp";
 const SCENE_IMAGE_ASPECT_RATIO = "4:3";
 const SCENE_IMAGE_RATIO = 4 / 3;
+const AVATAR_IMAGE_ASPECT_RATIO = "1:1";
+
+const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
+const OPENROUTER_IMAGE_MODEL = "google/gemini-3.1-flash-lite-image";
+
+const OPENROUTER_KEY = () => {
+  const k = process.env.OPENROUTER_API_KEY;
+  if (!k) throw new Error("OPENROUTER_API_KEY is not set");
+  return k;
+};
+
+async function renderWithOpenRouter(opts: {
+  prompt: string;
+  aspectRatio: string;
+  referenceImage?: RenderedImage;
+}): Promise<RenderedImage> {
+  const body: {
+    model: string;
+    prompt: string;
+    aspect_ratio: string;
+    n: number;
+    response_format: string;
+    input_references?: {
+      type: "image_url";
+      image_url: { url: string };
+    }[];
+  } = {
+    model: OPENROUTER_IMAGE_MODEL,
+    prompt: opts.prompt,
+    aspect_ratio: opts.aspectRatio,
+    n: 1,
+    response_format: "b64_json",
+  };
+  if (opts.referenceImage) {
+    body.input_references = [
+      {
+        type: "image_url",
+        image_url: {
+          url: `data:${opts.referenceImage.mime};base64,${opts.referenceImage.data}`,
+        },
+      },
+    ];
+  }
+
+  const res = await fetchWithRetry(`${OPENROUTER_BASE}/images`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${OPENROUTER_KEY()}`,
+      "Content-Type": "application/json",
+      "X-Title": "Miss Loh's Language Master",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(
+      `OpenRouter image failed: ${res.status} ${await res.text()}`
+    );
+  }
+  const json = (await res.json()) as {
+    data?: { b64_json?: string; media_type?: string }[];
+    error?: { message?: string };
+  };
+  const img = json.data?.[0];
+  if (!img?.b64_json) {
+    const detail = json.error?.message ? ` (${json.error.message})` : "";
+    throw new Error(`OpenRouter image returned no image data${detail}`);
+  }
+  return { data: img.b64_json, mime: img.media_type ?? "image/png" };
+}
 
 export async function renderSceneImage(opts: {
   imagePrompt: string;
@@ -170,107 +239,11 @@ Scene: ${opts.imagePrompt}
 Produce a single illustration in LANDSCAPE orientation (wider than tall, 4:3 aspect ratio), no panels, no borders.
 ${NO_TEXT_RULE}`;
 
-  const parts: Array<
-    { text: string } | { inlineData: { mimeType: string; data: string } }
-  > = [];
-  if (opts.referenceImage) {
-    parts.push({
-      inlineData: {
-        mimeType: opts.referenceImage.mime,
-        data: opts.referenceImage.data,
-      },
-    });
-  }
-  parts.push({ text: textPart });
-
-  const SAFETY_OFF = [
-    "HARM_CATEGORY_HARASSMENT",
-    "HARM_CATEGORY_HATE_SPEECH",
-    "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-    "HARM_CATEGORY_DANGEROUS_CONTENT",
-    "HARM_CATEGORY_CIVIC_INTEGRITY",
-  ].map((category) => ({ category, threshold: "BLOCK_ONLY_HIGH" }));
-
-  const url = `${GEMINI_BASE}/models/gemini-3.1-flash-image-preview:generateContent?key=${GEMINI_KEY()}`;
-  const baseBody = {
-    contents: [{ parts }],
-    safetySettings: SAFETY_OFF,
-  };
-  const configWithAspect = {
-    ...baseBody,
-    generationConfig: {
-      responseModalities: ["IMAGE"],
-      imageConfig: { aspectRatio: SCENE_IMAGE_ASPECT_RATIO },
-    },
-  };
-  const configBare = {
-    ...baseBody,
-    generationConfig: { responseModalities: ["IMAGE"] },
-  };
-
-  let res = await fetchWithRetry(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(configWithAspect),
+  return renderWithOpenRouter({
+    prompt: textPart,
+    aspectRatio: SCENE_IMAGE_ASPECT_RATIO,
+    referenceImage: opts.referenceImage,
   });
-  if (res.status === 400) {
-    res = await fetchWithRetry(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(configBare),
-    });
-  }
-  if (!res.ok) {
-    throw new Error(`Gemini image failed: ${res.status} ${await res.text()}`);
-  }
-  const json = (await res.json()) as {
-    promptFeedback?: {
-      blockReason?: string;
-      safetyRatings?: { category: string; probability: string }[];
-    };
-    candidates?: {
-      finishReason?: string;
-      safetyRatings?: { category: string; probability: string }[];
-      content?: {
-        parts?: {
-          text?: string;
-          inlineData?: { data?: string; mimeType?: string };
-        }[];
-      };
-    }[];
-  };
-
-  const candidate = json.candidates?.[0];
-  const resParts = candidate?.content?.parts ?? [];
-  const imgPart = resParts.find((p) => p.inlineData?.data)?.inlineData;
-  if (imgPart?.data) {
-    return { data: imgPart.data, mime: imgPart.mimeType ?? "image/png" };
-  }
-
-  const blockReason = json.promptFeedback?.blockReason;
-  const finishReason = candidate?.finishReason;
-  const blockedRatings = [
-    ...(json.promptFeedback?.safetyRatings ?? []),
-    ...(candidate?.safetyRatings ?? []),
-  ]
-    .filter((r) => r.probability && r.probability !== "NEGLIGIBLE")
-    .map((r) => `${r.category}=${r.probability}`);
-  const textReply = resParts
-    .map((p) => p.text)
-    .filter(Boolean)
-    .join(" ")
-    .slice(0, 300);
-
-  const bits = [
-    blockReason && `blockReason=${blockReason}`,
-    finishReason && `finishReason=${finishReason}`,
-    blockedRatings.length && `ratings=[${blockedRatings.join(",")}]`,
-    textReply && `text="${textReply}"`,
-  ].filter(Boolean);
-
-  throw new Error(
-    `Gemini image returned no image data${bits.length ? ` (${bits.join(" ")})` : ""}`
-  );
 }
 
 export async function renderAvatarImage(opts: {
@@ -290,43 +263,10 @@ Variation seed ${opts.index}: make this distinct from other variants — differe
 Vibrant but soft colours suitable for kids. No panels, no borders, no frames.
 ${NO_TEXT_RULE}`;
 
-  const SAFETY_OFF = [
-    "HARM_CATEGORY_HARASSMENT",
-    "HARM_CATEGORY_HATE_SPEECH",
-    "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-    "HARM_CATEGORY_DANGEROUS_CONTENT",
-    "HARM_CATEGORY_CIVIC_INTEGRITY",
-  ].map((category) => ({ category, threshold: "BLOCK_ONLY_HIGH" }));
-
-  const res = await fetchWithRetry(
-    `${GEMINI_BASE}/models/gemini-3.1-flash-image-preview:generateContent?key=${GEMINI_KEY()}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: textPart }] }],
-        generationConfig: { responseModalities: ["IMAGE"] },
-        safetySettings: SAFETY_OFF,
-      }),
-    }
-  );
-  if (!res.ok) {
-    throw new Error(`Gemini avatar failed: ${res.status} ${await res.text()}`);
-  }
-  const json = (await res.json()) as {
-    candidates?: {
-      content?: {
-        parts?: { inlineData?: { data?: string; mimeType?: string } }[];
-      };
-    }[];
-  };
-  const part = json.candidates?.[0]?.content?.parts?.find(
-    (p) => p.inlineData?.data
-  )?.inlineData;
-  if (!part?.data) {
-    throw new Error("Gemini avatar returned no image data");
-  }
-  return { data: part.data, mime: part.mimeType ?? "image/png" };
+  return renderWithOpenRouter({
+    prompt: textPart,
+    aspectRatio: AVATAR_IMAGE_ASPECT_RATIO,
+  });
 }
 
 export async function uploadRenderedImage(
