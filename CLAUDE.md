@@ -123,3 +123,9 @@ NextAuth tables (`accounts`, `sessions`, `verification_tokens`) follow the Auth.
 - **`export const dynamic = "force-dynamic"`** on any page that reads current-user-specific data.
 - **Mobile-first Tailwind** — default classes target mobile, `sm:`/`md:` scale up.
 - **No comments unless non-obvious** — well-named identifiers do the job.
+
+---
+
+## 8. Git & Deployment
+
+- **GitHub repo:** `github.com/xxgosokxx-maker/missloh` — push using the **`xxgosokxx-maker`** GitHub account (it has admin access). The `misslohtutor-lab` account is also signed in locally but has no write access to this repo.
