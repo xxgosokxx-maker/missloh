@@ -30,9 +30,9 @@ Students don't need an email address. The teacher hands out a class code, and ea
 
 ## How the AI Pieces Fit Together
 
-- **Story writing** — Gemini 3.1 Flash drafts the scenes from the teacher's prompt.
+- **Story writing** — Gemini 3.1 Flash Lite (via OpenRouter) drafts the scenes from the teacher's prompt.
 - **Illustrations** — Gemini 3.1 Flash Lite Image (via OpenRouter) paints each page in the chosen art style.
-- **Narration** — Gemini's text-to-speech reads each caption in a native voice, with pacing tuned to the difficulty level.
+- **Narration** — Gemini 3.8 Flash Lite TTS (via OpenRouter) reads each caption in a native voice, with pacing tuned to the difficulty level.
 - **Pronunciation scoring** — Gemini 3.1 Flash Lite listens to the student's recording, compares it to the target sentence (not to the TTS voice — students shouldn't be graded on imitating a robot), and returns a score, a transcript, and a coaching tip.
 
 ## The Practical Stuff

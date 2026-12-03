@@ -48,8 +48,8 @@ An AI-powered language-learning web app: teachers generate bilingual picture-boo
 | Schema sync | `bunx drizzle-kit push` (no migrations directory — direct schema sync) |
 | Auth | **NextAuth v5** (`next-auth@5.0.0-beta.25`) with `DrizzleAdapter`. Two providers: Google OAuth and a custom PIN credentials provider. |
 | File storage | **Vercel Blob** (`@vercel/blob/client`, `access: "public"`, upload via `handleUploadUrl: "/api/upload"`). |
-| AI generation | `gemini-3.1-flash-lite` for story text. `google/gemini-3.1-flash-lite-image` via OpenRouter for illustrations. `gemini-3.1-flash-tts-preview` (Kore voices) for narration. |
-| AI scoring | `gemini-3.1-flash-lite` audio-understanding via REST `generateContent` with `inlineData` (base64) + `responseMimeType: "application/json"` + `responseSchema`. See `src/lib/aiScore.ts`. |
+| AI generation | All via OpenRouter: `google/gemini-3.1-flash-lite` for story text, `google/gemini-3.1-flash-lite-image` for illustrations, `google/gemini-3.8-flash-lite-tts` for narration (voices Aoede / Charon). |
+| AI scoring | `google/gemini-3.1-flash-lite` audio-understanding via OpenRouter chat completions with an `input_audio` part + JSON-schema `response_format`. See `src/lib/aiScore.ts`. |
 | Hosting | Vercel (Fluid Compute; eval endpoint uses `maxDuration = 120`). |
 
 ---

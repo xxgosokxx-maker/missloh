@@ -1,5 +1,3 @@
-import { google } from "@ai-sdk/google";
-import { generateObject } from "ai";
 import sharp from "sharp";
 import { z } from "zod";
 import { uploadBlob } from "@/lib/blob";
@@ -28,6 +26,40 @@ const SubtitleListSchema = z.object({
   subtitles: z.array(z.string()),
 });
 
+const SCENE_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    subtitle: { type: "string" },
+    imagePrompt: { type: "string" },
+  },
+  required: ["subtitle", "imagePrompt"],
+  additionalProperties: false,
+};
+
+const STORY_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    characters: { type: "string" },
+    scenes: {
+      type: "array",
+      items: SCENE_JSON_SCHEMA,
+      minItems: 3,
+      maxItems: 10,
+    },
+  },
+  required: ["characters", "scenes"],
+  additionalProperties: false,
+};
+
+const SUBTITLE_LIST_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    subtitles: { type: "array", items: { type: "string" } },
+  },
+  required: ["subtitles"],
+  additionalProperties: false,
+};
+
 export type StoryLevel = 1 | 2 | 3;
 
 export function clampLevel(value: unknown): StoryLevel {
@@ -52,13 +84,6 @@ function languageLabel(language: string): string {
   return language;
 }
 
-const GEMINI_KEY = () => {
-  const k = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  if (!k) throw new Error("GOOGLE_GENERATIVE_AI_API_KEY is not set");
-  return k;
-};
-const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
-
 async function fetchWithRetry(
   url: string,
   init: RequestInit,
@@ -81,12 +106,65 @@ async function fetchWithRetry(
   throw lastErr;
 }
 
+const OPENROUTER_TEXT_MODEL = "google/gemini-3.1-flash-lite";
+
+type JsonSchema = Record<string, unknown>;
+
+async function generateOpenRouterJson<T>(opts: {
+  name: string;
+  prompt: string;
+  schema: JsonSchema;
+  validate: (value: unknown) => T;
+}): Promise<T> {
+  const res = await fetchWithRetry(`${OPENROUTER_BASE}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${OPENROUTER_KEY()}`,
+      "Content-Type": "application/json",
+      "X-Title": "Miss Loh's Language Master",
+    },
+    body: JSON.stringify({
+      model: OPENROUTER_TEXT_MODEL,
+      messages: [{ role: "user", content: opts.prompt }],
+      provider: { require_parameters: true },
+      response_format: {
+        type: "json_schema",
+        json_schema: { name: opts.name, strict: true, schema: opts.schema },
+      },
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(
+      `OpenRouter ${opts.name} failed: ${res.status} ${await res.text()}`
+    );
+  }
+  const json = (await res.json()) as {
+    choices?: { message?: { content?: string } }[];
+    error?: { message?: string };
+  };
+  const text = json.choices?.[0]?.message?.content;
+  if (!text) {
+    const detail = json.error?.message ? ` (${json.error.message})` : "";
+    throw new Error(`OpenRouter ${opts.name} returned no content${detail}`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error(
+      `OpenRouter ${opts.name} returned non-JSON: ${text.slice(0, 200)}`
+    );
+  }
+  return opts.validate(parsed);
+}
+
 export async function generateStoryScenes(input: GenerateStoryInput) {
   const lang = languageLabel(input.language);
   const level = clampLevel(input.difficulty);
-  const { object } = await generateObject({
-    model: google("gemini-3.1-flash-lite"),
-    schema: StorySchema,
+  return generateOpenRouterJson({
+    name: "story",
+    schema: STORY_JSON_SCHEMA,
+    validate: (value) => StorySchema.parse(value),
     prompt: `You are a language-learning picture book author.
 Write a short picture book for a student learning ${lang}.
 
@@ -103,7 +181,6 @@ Return a character bible AND 5-7 scenes.
 - scenes[].subtitle: one sentence the student will read aloud, IN ${lang}, matched to difficulty level. For Chinese: use ONLY Traditional characters (e.g. 學, 愛, 們, 說, 買) — never Simplified (e.g. 学, 爱, 们, 说, 买).
 - scenes[].imagePrompt: a vivid visual scene description in English. Describe WHAT the characters are doing and WHERE — do NOT re-describe the characters themselves (the bible handles that). Mention art style "${input.imageStyle}".`,
   });
-  return object;
 }
 
 export async function regenerateSubtitles(opts: {
@@ -115,9 +192,10 @@ export async function regenerateSubtitles(opts: {
 }): Promise<string[]> {
   const lang = languageLabel(opts.language);
   const level = clampLevel(opts.difficulty);
-  const { object } = await generateObject({
-    model: google("gemini-3.1-flash-lite"),
-    schema: SubtitleListSchema,
+  const object = await generateOpenRouterJson({
+    name: "subtitles",
+    schema: SUBTITLE_LIST_JSON_SCHEMA,
+    validate: (value) => SubtitleListSchema.parse(value),
     prompt: `You are remixing an existing picture book into ${lang} for a student at difficulty ${level} (1 = beginner, 3 = advanced near-native).
 - Level 1: very short sentences, present tense, high-frequency vocabulary only
 - Level 2: compound sentences, common past/future tenses, everyday vocabulary
@@ -150,6 +228,7 @@ const AVATAR_IMAGE_ASPECT_RATIO = "1:1";
 
 const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
 const OPENROUTER_IMAGE_MODEL = "google/gemini-3.1-flash-lite-image";
+const OPENROUTER_TTS_MODEL = "google/gemini-3.8-flash-lite-tts";
 
 const OPENROUTER_KEY = () => {
   const k = process.env.OPENROUTER_API_KEY;
@@ -310,29 +389,29 @@ function voiceName(gender: VoiceGender): string {
 function ttsStyleInstruction(language: string, level: StoryLevel): string {
   if (/mandarin|chinese|中文/i.test(language)) {
     if (level === 1) {
-      return "請以溫暖、緩慢、清晰的兒童故事書朗讀語氣朗讀下面這句話，語速明顯放慢，每個字都咬字清楚，並在標點符號處明顯停頓，方便初學者跟讀：";
+      return "請以溫暖、緩慢、清晰的兒童故事書朗讀語氣朗讀下面這句話，語速明顯放慢，每個字都咬字清楚，並在標點符號處明顯停頓，方便初學者跟讀。";
     }
     if (level === 3) {
-      return "請以溫暖、輕快活潑的兒童故事書朗讀語氣朗讀下面這句話，語速比平常稍快但仍然清楚自然，在標點符號處自然停頓：";
+      return "請以溫暖、輕快活潑的兒童故事書朗讀語氣朗讀下面這句話，語速比平常稍快但仍然清楚自然，在標點符號處自然停頓。";
     }
-    return "請以溫暖、自然的兒童故事書朗讀語氣朗讀下面這句話，語速自然平穩，咬字清晰，並在標點符號處自然停頓：";
+    return "請以溫暖、自然的兒童故事書朗讀語氣朗讀下面這句話，語速自然平穩，咬字清晰，並在標點符號處自然停頓。";
   }
   if (/french|français|francais/i.test(language)) {
     if (level === 1) {
-      return "Lis chaleureusement et lentement, comme un instituteur qui raconte un livre d'images à un enfant tout débutant. Articule très clairement chaque syllabe et marque des pauses nettes aux virgules et aux points :";
+      return "Lis chaleureusement et lentement, comme un instituteur qui raconte un livre d'images à un enfant tout débutant. Articule très clairement chaque syllabe et marque des pauses nettes aux virgules et aux points.";
     }
     if (level === 3) {
-      return "Lis chaleureusement et avec entrain, comme un instituteur qui raconte un livre d'images à un enfant déjà à l'aise. Garde un rythme léger et un peu plus vif que la normale tout en restant clair, en marquant des pauses naturelles aux virgules et aux points :";
+      return "Lis chaleureusement et avec entrain, comme un instituteur qui raconte un livre d'images à un enfant déjà à l'aise. Garde un rythme léger et un peu plus vif que la normale tout en restant clair, en marquant des pauses naturelles aux virgules et aux points.";
     }
-    return "Lis chaleureusement, comme un instituteur qui raconte un livre d'images à un enfant débutant, à un rythme naturel et régulier, en articulant clairement et en marquant des pauses naturelles aux virgules et aux points :";
+    return "Lis chaleureusement, comme un instituteur qui raconte un livre d'images à un enfant débutant, à un rythme naturel et régulier, en articulant clairement et en marquant des pauses naturelles aux virgules et aux points.";
   }
   if (level === 1) {
-    return "Read aloud slowly and warmly, like a teacher narrating a children's picture book to a brand-new beginner. Articulate every syllable clearly and pause distinctly at commas and periods so the child can follow along:";
+    return "Read aloud slowly and warmly, like a teacher narrating a children's picture book to a brand-new beginner. Articulate every syllable clearly and pause distinctly at commas and periods so the child can follow along.";
   }
   if (level === 3) {
-    return "Read aloud warmly and with a light, upbeat pace, like a teacher narrating a children's picture book to a confident young reader. Keep it crisp and a touch quicker than normal, still clear, and pause naturally at commas and periods:";
+    return "Read aloud warmly and with a light, upbeat pace, like a teacher narrating a children's picture book to a confident young reader. Keep it crisp and a touch quicker than normal, still clear, and pause naturally at commas and periods.";
   }
-  return "Read aloud warmly and at a natural, steady pace, like a teacher narrating a children's picture book. Articulate clearly and pause naturally at commas and periods:";
+  return "Read aloud warmly and at a natural, steady pace, like a teacher narrating a children's picture book. Articulate clearly and pause naturally at commas and periods.";
 }
 
 export async function generateSceneAudio(
@@ -342,68 +421,25 @@ export async function generateSceneAudio(
   level: StoryLevel,
   gender: VoiceGender = "female"
 ): Promise<string> {
-  const styled = `${ttsStyleInstruction(language, level)}\n\n${subtitle}`;
-  const res = await fetchWithRetry(
-    `${GEMINI_BASE}/models/gemini-3.1-flash-tts-preview:generateContent?key=${GEMINI_KEY()}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: styled }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: voiceName(gender) },
-            },
-          },
-        },
-      }),
-    }
-  );
+  const res = await fetchWithRetry(`${OPENROUTER_BASE}/audio/speech`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${OPENROUTER_KEY()}`,
+      "Content-Type": "application/json",
+      "X-Title": "Miss Loh's Language Master",
+    },
+    body: JSON.stringify({
+      model: OPENROUTER_TTS_MODEL,
+      input: subtitle,
+      voice: voiceName(gender),
+      instructions: ttsStyleInstruction(language, level),
+      response_format: "wav",
+    }),
+  });
   if (!res.ok) {
-    throw new Error(`Gemini TTS failed: ${res.status} ${await res.text()}`);
+    throw new Error(`OpenRouter TTS failed: ${res.status} ${await res.text()}`);
   }
-  const json = (await res.json()) as {
-    candidates?: {
-      content?: {
-        parts?: { inlineData?: { data?: string; mimeType?: string } }[];
-      };
-    }[];
-  };
-  const part = json.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-  if (!part?.data) throw new Error("Gemini TTS returned no audio");
-  const pcm = Buffer.from(part.data, "base64");
-  const rate = parseSampleRate(part.mimeType ?? "") ?? 24000;
-  const wav = pcmToWav(pcm, rate);
+  const wav = Buffer.from(await res.arrayBuffer());
+  if (wav.length === 0) throw new Error("OpenRouter TTS returned no audio");
   return uploadBlob(pathname, wav, "audio/wav");
-}
-
-function parseSampleRate(mime: string): number | null {
-  const m = /rate=(\d+)/.exec(mime);
-  return m ? Number(m[1]) : null;
-}
-
-// Gemini TTS returns raw 16-bit PCM; wrap in a WAV container so browsers can play it.
-function pcmToWav(pcm: Buffer, sampleRate: number): Buffer {
-  const numChannels = 1;
-  const bitsPerSample = 16;
-  const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
-  const blockAlign = (numChannels * bitsPerSample) / 8;
-  const dataSize = pcm.length;
-  const header = Buffer.alloc(44);
-  header.write("RIFF", 0);
-  header.writeUInt32LE(36 + dataSize, 4);
-  header.write("WAVE", 8);
-  header.write("fmt ", 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(numChannels, 22);
-  header.writeUInt32LE(sampleRate, 24);
-  header.writeUInt32LE(byteRate, 28);
-  header.writeUInt16LE(blockAlign, 32);
-  header.writeUInt16LE(bitsPerSample, 34);
-  header.write("data", 36);
-  header.writeUInt32LE(dataSize, 40);
-  return Buffer.concat([header, pcm]);
 }

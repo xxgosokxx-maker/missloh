@@ -1,11 +1,37 @@
 import { isOwnBlobUrl } from "@/lib/blob";
 
-const GEMINI_KEY = () => {
-  const k = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-  if (!k) throw new Error("GOOGLE_GENERATIVE_AI_API_KEY is not set");
+const OPENROUTER_KEY = () => {
+  const k = process.env.OPENROUTER_API_KEY;
+  if (!k) throw new Error("OPENROUTER_API_KEY is not set");
   return k;
 };
-const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
+const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
+const OPENROUTER_AUDIO_MODEL = "google/gemini-3.1-flash-lite";
+
+const EVALUATION_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    audible: { type: "boolean" },
+    transcript: { type: "string" },
+    accuracy: { type: "integer", minimum: 1, maximum: 5 },
+    clarity: { type: "integer", minimum: 1, maximum: 5 },
+    score: { type: "integer", minimum: 1, maximum: 5 },
+    feedback: { type: "string" },
+  },
+  required: ["audible", "transcript", "accuracy", "clarity", "score", "feedback"],
+  additionalProperties: false,
+};
+
+function audioFormat(mimeType: string): string {
+  const subtype =
+    mimeType.split("/")[1]?.split(";")[0]?.trim().toLowerCase() || "wav";
+  if (subtype === "mpeg") return "mp3";
+  if (subtype === "mp4" || subtype === "x-m4a" || subtype === "m4a") {
+    return "m4a";
+  }
+  if (subtype === "x-wav" || subtype === "wave") return "wav";
+  return subtype;
+}
 
 async function fetchWithRetry(
   url: string,
@@ -112,67 +138,50 @@ Grading mode for THIS recording: ${gradingMode}
 
 Feedback: ONE warm sentence in English aimed at the child, naming ONE specific ${isMandarin ? "tone, syllable, or sound" : "sound, syllable, or stress pattern"} to work on. Examples of tone: ${isMandarin ? `"the second tone in ni hao should rise — make your voice go up like asking a question"` : `"try the 'th' in 'three' — put your tongue between your teeth and blow softly"`}. CRITICAL: do NOT use IPA phonetic symbols (no /θ/, /ʃ/, /ɑ/, etc.). Spell sounds in plain English letters or use the actual letters from the target word. For Mandarin, refer to syllables in pinyin (without IPA) or in the Chinese script. No vague filler, no "keep trying". If the child read it well, a short warm congratulation naming what they did well is fine.`;
 
-  const res = await fetchWithRetry(
-    `${GEMINI_BASE}/models/gemini-3.1-flash-lite:generateContent?key=${GEMINI_KEY()}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { inlineData: { mimeType, data: b64 } },
-              { text: prompt },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "object",
-            properties: {
-              audible: { type: "boolean" },
-              transcript: { type: "string" },
-              accuracy: { type: "integer", minimum: 1, maximum: 5 },
-              clarity: { type: "integer", minimum: 1, maximum: 5 },
-              score: { type: "integer", minimum: 1, maximum: 5 },
-              feedback: { type: "string" },
+  const res = await fetchWithRetry(`${OPENROUTER_BASE}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${OPENROUTER_KEY()}`,
+      "Content-Type": "application/json",
+      "X-Title": "Miss Loh's Language Master",
+    },
+    body: JSON.stringify({
+      model: OPENROUTER_AUDIO_MODEL,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            {
+              type: "input_audio",
+              input_audio: { data: b64, format: audioFormat(mimeType) },
             },
-            required: [
-              "audible",
-              "transcript",
-              "accuracy",
-              "clarity",
-              "score",
-              "feedback",
-            ],
-          },
+          ],
         },
-      }),
-    }
-  );
+      ],
+      temperature: 0.2,
+      provider: { require_parameters: true },
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "pronunciation_evaluation",
+          strict: true,
+          schema: EVALUATION_JSON_SCHEMA,
+        },
+      },
+    }),
+  });
   if (!res.ok) {
-    throw new Error(`Gemini eval failed: ${res.status} ${await res.text()}`);
+    throw new Error(`OpenRouter eval failed: ${res.status} ${await res.text()}`);
   }
   const json = (await res.json()) as {
-    promptFeedback?: { blockReason?: string };
-    candidates?: {
-      finishReason?: string;
-      content?: { parts?: { text?: string }[] };
-    }[];
+    choices?: { message?: { content?: string } }[];
+    error?: { message?: string };
   };
-  const blockReason = json.promptFeedback?.blockReason;
-  if (blockReason) throw new Error(`Gemini eval blocked: ${blockReason}`);
-  const text = json.candidates?.[0]?.content?.parts
-    ?.map((p) => p.text)
-    .filter(Boolean)
-    .join("");
+  const text = json.choices?.[0]?.message?.content;
   if (!text) {
-    const finish = json.candidates?.[0]?.finishReason;
-    throw new Error(
-      `Gemini eval returned no text${finish ? ` (finishReason=${finish})` : ""}`
-    );
+    const detail = json.error?.message ? ` (${json.error.message})` : "";
+    throw new Error(`OpenRouter eval returned no content${detail}`);
   }
   let parsed: {
     audible?: unknown;
@@ -185,12 +194,12 @@ Feedback: ONE warm sentence in English aimed at the child, naming ONE specific $
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error(`Gemini eval returned non-JSON: ${text.slice(0, 200)}`);
+    throw new Error(`OpenRouter eval returned non-JSON: ${text.slice(0, 200)}`);
   }
   const clampScore = (v: unknown, field: string): number => {
     const n = Number(v);
     if (!Number.isInteger(n) || n < 1 || n > 5) {
-      throw new Error(`Gemini eval returned invalid ${field}: ${v}`);
+      throw new Error(`OpenRouter eval returned invalid ${field}: ${v}`);
     }
     return n;
   };

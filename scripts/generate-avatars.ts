@@ -3,12 +3,12 @@
  *
  *     bunx --bun scripts/generate-avatars.ts
  *
- * Calls Gemini 2.5 Flash Image 60 times (15 styles x 2 genders x 2 indices),
- * uploads each result to Vercel Blob, and prints a TypeScript array literal
- * you paste into the AVATARS export in src/lib/avatars.ts.
+ * Calls google/gemini-3.1-flash-lite-image via OpenRouter 60 times (15 styles x
+ * 2 genders x 2 indices), uploads each result to Vercel Blob, and prints a
+ * TypeScript array literal you paste into the AVATARS export in src/lib/avatars.ts.
  *
  * Required env (loaded from .env via dotenv):
- *   GOOGLE_GENERATIVE_AI_API_KEY
+ *   OPENROUTER_API_KEY
  *   BLOB_READ_WRITE_TOKEN
  */
 
