@@ -16,8 +16,12 @@ import {
   levelForGrade,
   resolveGrade,
 } from "@/lib/curriculum/levels";
+import { mapLimit } from "@/lib/concurrency";
 
 export const maxDuration = 300;
+
+const IMAGE_CONCURRENCY = 4;
+const AUDIO_CONCURRENCY = 6;
 
 const MAX_TITLE_LEN = 200;
 
@@ -90,17 +94,20 @@ export async function POST(req: Request) {
     })
     .returning();
 
-  const audioPromises = generatedScenes.map((s, idx) =>
-    generateSceneAudio(
-      s.subtitle,
-      `stories/${story.id}/scene-${idx}.wav`,
-      language,
-      level,
-      vox
-    ).catch((err) => {
-      console.error(`[scene ${idx}] audio failed:`, err);
-      return null as string | null;
-    })
+  const audioPromise = mapLimit(
+    generatedScenes,
+    AUDIO_CONCURRENCY,
+    (s, idx) =>
+      generateSceneAudio(
+        s.subtitle,
+        `stories/${story.id}/scene-${idx}.wav`,
+        language,
+        level,
+        vox
+      ).catch((err) => {
+        console.error(`[scene ${idx}] audio failed:`, err);
+        return null as string | null;
+      })
   );
 
   // Scene 0 is rendered first because its bytes reference-guide the rest
@@ -120,39 +127,35 @@ export async function POST(req: Request) {
     console.error(`[scene 0] image failed:`, err);
   }
 
-  const imagePromises: Promise<string | null>[] = generatedScenes.map(
-    (s, idx) => {
-      if (idx === 0) {
-        return anchor
-          ? uploadRenderedImage(anchor, scenePath(0), {
-              forceLandscape: true,
-            }).catch((err) => {
-              console.error(`[scene 0] upload failed:`, err);
-              return null;
-            })
-          : Promise.resolve(null);
-      }
-      return (async () => {
-        try {
-          const rendered = await renderSceneImage({
-            imagePrompt: s.imagePrompt,
-            imageStyle,
-            characters,
-            referenceImage: anchor ?? undefined,
-          });
-          return await uploadRenderedImage(rendered, scenePath(idx), {
-            forceLandscape: true,
-          });
-        } catch (err) {
-          console.error(`[scene ${idx}] image failed:`, err);
-          return null;
+  const imageUrls = await mapLimit(
+    generatedScenes,
+    IMAGE_CONCURRENCY,
+    async (s, idx) => {
+      try {
+        if (idx === 0) {
+          return anchor
+            ? await uploadRenderedImage(anchor, scenePath(0), {
+                forceLandscape: true,
+              })
+            : null;
         }
-      })();
+        const rendered = await renderSceneImage({
+          imagePrompt: s.imagePrompt,
+          imageStyle,
+          characters,
+          referenceImage: anchor ?? undefined,
+        });
+        return await uploadRenderedImage(rendered, scenePath(idx), {
+          forceLandscape: true,
+        });
+      } catch (err) {
+        console.error(`[scene ${idx}] image failed:`, err);
+        return null;
+      }
     }
   );
-  const imageUrls = await Promise.all(imagePromises);
 
-  const audioUrls = await Promise.all(audioPromises);
+  const audioUrls = await audioPromise;
 
   await db.insert(scenes).values(
     generatedScenes.map((s, idx) => ({

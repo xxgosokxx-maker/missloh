@@ -8,6 +8,7 @@ import {
   type AppLevel,
   type Grade,
 } from "@/lib/curriculum/levels";
+import { pageTargetForGrade } from "@/lib/curriculum/pageTargets";
 import { ART_STYLES } from "@/lib/artStyles";
 
 export function StoryGenerator() {
@@ -127,11 +128,14 @@ export function StoryGenerator() {
             className="input"
           >
             <option value="">Auto (from level)</option>
-            {CURRICULUM_GRADES.map((g) => (
-              <option key={g} value={g}>
-                Grade {g}
-              </option>
-            ))}
+            {CURRICULUM_GRADES.map((g) => {
+              const pages = pageTargetForGrade(g);
+              return (
+                <option key={g} value={g}>
+                  Grade {g} ({pages.min}–{pages.max} pages)
+                </option>
+              );
+            })}
           </select>
         </label>
       )}

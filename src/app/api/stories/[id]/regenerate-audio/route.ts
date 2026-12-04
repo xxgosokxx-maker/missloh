@@ -4,8 +4,11 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { scenes, stories } from "@/lib/db/schema";
 import { clampLevel, generateSceneAudio, type VoiceGender } from "@/lib/ai";
+import { mapLimitSettled } from "@/lib/concurrency";
 
 export const maxDuration = 120;
+
+const AUDIO_CONCURRENCY = 6;
 
 export async function POST(
   _req: Request,
@@ -31,8 +34,10 @@ export async function POST(
     .where(eq(scenes.storyId, story.id))
     .orderBy(asc(scenes.order));
 
-  const results = await Promise.allSettled(
-    sceneRows.map(async (s) => {
+  const results = await mapLimitSettled(
+    sceneRows,
+    AUDIO_CONCURRENCY,
+    async (s) => {
       const pathname = `stories/${story.id}/${s.id}-${Date.now()}.wav`;
       const audioUrl = await generateSceneAudio(
         s.subtitle,
@@ -43,7 +48,7 @@ export async function POST(
       );
       await db.update(scenes).set({ audioUrl }).where(eq(scenes.id, s.id));
       return { id: s.id, audioUrl };
-    })
+    }
   );
 
   const updated: { id: string; audioUrl: string }[] = [];

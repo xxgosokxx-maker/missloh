@@ -4,8 +4,11 @@ import { db } from "@/lib/db";
 import { assignments, recordings, scenes, stories } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
 import { evaluateRecording } from "@/lib/aiScore";
+import { mapLimitSettled } from "@/lib/concurrency";
 
 export const maxDuration = 120;
+
+const EVAL_CONCURRENCY = 5;
 
 export async function POST(
   _req: Request,
@@ -44,8 +47,10 @@ export async function POST(
     .innerJoin(scenes, eq(scenes.id, recordings.sceneId))
     .where(eq(recordings.assignmentId, assignment.id));
 
-  const results = await Promise.allSettled(
-    rows.map((r) =>
+  const results = await mapLimitSettled(
+    rows,
+    EVAL_CONCURRENCY,
+    (r) =>
       evaluateRecording({
         language: assignment.language,
         subtitle: r.subtitle,
@@ -67,7 +72,6 @@ export async function POST(
         }
         return out;
       })
-    )
   );
 
   let evaluated = 0;

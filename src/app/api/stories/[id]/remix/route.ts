@@ -9,8 +9,11 @@ import {
   levelForGrade,
   resolveGrade,
 } from "@/lib/curriculum/levels";
+import { mapLimit } from "@/lib/concurrency";
 
 export const maxDuration = 300;
+
+const AUDIO_CONCURRENCY = 6;
 
 export async function POST(
   req: Request,
@@ -77,8 +80,10 @@ export async function POST(
     })
     .returning();
 
-  const sceneInserts = await Promise.all(
-    sourceScenes.map(async (sourceScene, idx) => {
+  const sceneInserts = await mapLimit(
+    sourceScenes,
+    AUDIO_CONCURRENCY,
+    async (sourceScene, idx) => {
       const subtitle = newSubtitles[idx] ?? "";
       const audioUrl = await generateSceneAudio(
         subtitle,
@@ -98,7 +103,7 @@ export async function POST(
         audioUrl,
         order: idx,
       };
-    })
+    }
   );
 
   await db.insert(scenes).values(sceneInserts);

@@ -4,8 +4,13 @@ import { fetchWithRetry } from "@/lib/fetchRetry";
 import {
   buildCurriculumPrompt,
   getFrenchImmersionBrief,
+  type CurriculumBrief,
 } from "@/lib/curriculum/frenchImmersion";
 import { isFrenchLanguage } from "@/lib/curriculum/levels";
+import {
+  pageTargetForGrade,
+  pageTargetForLevel,
+} from "@/lib/curriculum/pageTargets";
 
 const SceneSchema = z.object({
   subtitle: z
@@ -24,7 +29,7 @@ const StorySchema = z.object({
     .describe(
       "Character bible: 1-3 sentences in English describing the recurring characters' species, body shape, colors, hair, clothing, and distinctive features. Every scene's illustration will reference this to keep characters consistent."
     ),
-  scenes: z.array(SceneSchema).min(3).max(10),
+  scenes: z.array(SceneSchema).min(5).max(15),
 });
 
 const SubtitleListSchema = z.object({
@@ -48,8 +53,8 @@ const STORY_JSON_SCHEMA = {
     scenes: {
       type: "array",
       items: SCENE_JSON_SCHEMA,
-      minItems: 3,
-      maxItems: 10,
+      minItems: 5,
+      maxItems: 15,
     },
   },
   required: ["characters", "scenes"],
@@ -142,12 +147,20 @@ async function generateOpenRouterJson<T>(opts: {
   return opts.validate(parsed);
 }
 
+function pageTarget(
+  level: StoryLevel,
+  brief: CurriculumBrief | null
+): { min: number; max: number } {
+  return brief ? pageTargetForGrade(brief.grade) : pageTargetForLevel(level);
+}
+
 export async function generateStoryScenes(input: GenerateStoryInput) {
   const lang = languageLabel(input.language);
   const level = clampLevel(input.difficulty);
   const brief = isFrenchLanguage(input.language)
     ? getFrenchImmersionBrief(input.grade, level)
     : null;
+  const pages = pageTarget(level, brief);
   const subtitleLength = brief
     ? ` Keep each subtitle to ${brief.captionTarget.min}–${brief.captionTarget.max} words.`
     : "";
@@ -165,7 +178,7 @@ Difficulty (1 = beginner, 3 = advanced near-native): ${level}
 - Level 2: compound sentences, common past/future tenses, everyday vocabulary
 - Level 3: longer sentences, varied tenses and connectors, richer vocabulary and idiom
 ${brief ? `\n${buildCurriculumPrompt(brief)}\n` : ""}
-Return a character bible AND 5-7 scenes.
+Return a character bible AND ${pages.min}-${pages.max} scenes (one scene per page). The book should be ${pages.min}-${pages.max} pages long.
 
 - characters: 1-3 sentences describing the recurring characters' species, colors, clothing, hair, and distinctive features. These will be illustrated consistently across every scene.
 - scenes[].subtitle: one sentence the student will read aloud, IN ${lang}, matched to difficulty level.${subtitleLength} For Chinese: use ONLY Traditional characters (e.g. 學, 愛, 們, 說, 買) — never Simplified (e.g. 学, 爱, 们, 说, 买).
