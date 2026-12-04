@@ -2,6 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {
+  CURRICULUM_GRADES,
+  levelForGrade,
+  type AppLevel,
+  type Grade,
+} from "@/lib/curriculum/levels";
 
 export function RemixStoryButton({
   storyId,
@@ -14,6 +20,9 @@ export function RemixStoryButton({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [language, setLanguage] = useState("French");
+  const [level, setLevel] = useState<AppLevel>(1);
+  const [grade, setGrade] = useState("");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -21,10 +30,11 @@ export function RemixStoryButton({
     setErr(null);
     const form = new FormData(e.currentTarget);
     const payload = {
-      language: String(form.get("language")),
-      difficulty: Number(form.get("difficulty")),
+      language,
+      difficulty: level,
       title: String(form.get("title") ?? "").trim() || undefined,
       voice: String(form.get("voice")),
+      grade: grade ? Number(grade) : null,
     };
     try {
       const res = await fetch(`/api/stories/${storyId}/remix`, {
@@ -61,19 +71,55 @@ export function RemixStoryButton({
       <div className="grid grid-cols-2 gap-3">
         <label>
           <span className="label">Language</span>
-          <select name="language" defaultValue="French" className="input">
+          <select
+            name="language"
+            value={language}
+            onChange={(e) => {
+              setLanguage(e.target.value);
+              if (e.target.value !== "French") setGrade("");
+            }}
+            className="input"
+          >
             <option value="French">French</option>
             <option value="Mandarin">Mandarin</option>
           </select>
         </label>
         <label>
           <span className="label">Level</span>
-          <select name="difficulty" defaultValue="1" className="input">
+          <select
+            name="difficulty"
+            value={String(level)}
+            disabled={!!grade}
+            onChange={(e) => setLevel(Number(e.target.value) as AppLevel)}
+            className="input disabled:opacity-60"
+          >
             <option value="1">1 — Beginner</option>
             <option value="2">2 — Intermediate</option>
             <option value="3">3 — Advanced</option>
           </select>
         </label>
+        {language === "French" && (
+          <label>
+            <span className="label">Grade (French Immersion)</span>
+            <select
+              name="grade"
+              value={grade}
+              onChange={(e) => {
+                const value = e.target.value;
+                setGrade(value);
+                if (value) setLevel(levelForGrade(Number(value) as Grade));
+              }}
+              className="input"
+            >
+              <option value="">Auto (from level)</option>
+              {CURRICULUM_GRADES.map((g) => (
+                <option key={g} value={g}>
+                  Grade {g}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <label className="mt-3 block">
         <span className="label">Title (optional)</span>

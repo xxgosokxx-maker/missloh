@@ -27,6 +27,7 @@ type Story = {
   difficulty: number;
   language: string;
   imageStyle: string;
+  curriculumGrade: number | null;
   createdAt: Date;
   archivedAt: Date | null;
 };
@@ -68,6 +69,7 @@ export default async function TeacherStoriesPage({
         difficulty: stories.difficulty,
         language: stories.language,
         imageStyle: stories.imageStyle,
+        curriculumGrade: stories.curriculumGrade,
         createdAt: stories.createdAt,
         archivedAt: stories.archivedAt,
       })
@@ -316,6 +318,12 @@ function StoryCard({
               <span>Lv {story.difficulty}</span>
               <span>·</span>
               <span className="truncate">{story.imageStyle}</span>
+              {story.curriculumGrade && (
+                <>
+                  <span>·</span>
+                  <span>FI G{story.curriculumGrade}</span>
+                </>
+              )}
               {isUnassigned && (
                 <Pill tone="amber" size="xs">
                   Unassigned

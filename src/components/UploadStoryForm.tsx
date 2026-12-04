@@ -4,6 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, type ClipboardEvent, type FormEvent } from "react";
 import { upload } from "@vercel/blob/client";
 import { compressImageToWebp } from "@/lib/clientImage";
+import {
+  CURRICULUM_GRADES,
+  levelForGrade,
+  type Grade,
+} from "@/lib/curriculum/levels";
 import { ImageDropzone } from "@/components/ImageDropzone";
 import { SceneRow, type SceneDraft } from "@/components/SceneRow";
 
@@ -43,6 +48,7 @@ export function UploadStoryForm() {
   const [title, setTitle] = useState("");
   const [language, setLanguage] = useState("Mandarin");
   const [level, setLevel] = useState(1);
+  const [grade, setGrade] = useState("");
   const [voice, setVoice] = useState<"female" | "male">("female");
   const [scenesList, setScenesList] = useState<SceneDraft[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -143,6 +149,7 @@ export function UploadStoryForm() {
           title: title.trim(),
           language,
           difficulty: level,
+          grade: grade ? Number(grade) : null,
           voice,
           scenes: scenesList.map((s, i) => ({
             subtitle: s.subtitle.trim(),
@@ -182,7 +189,10 @@ export function UploadStoryForm() {
         <select
           required
           value={language}
-          onChange={(e) => setLanguage(e.target.value)}
+          onChange={(e) => {
+            setLanguage(e.target.value);
+            if (e.target.value !== "French") setGrade("");
+          }}
           className="input"
           disabled={loading}
         >
@@ -198,13 +208,36 @@ export function UploadStoryForm() {
           value={level}
           onChange={(e) => setLevel(Number(e.target.value))}
           className="input"
-          disabled={loading}
+          disabled={loading || !!grade}
         >
           <option value={1}>1 — Beginner</option>
           <option value={2}>2 — Intermediate</option>
           <option value={3}>3 — Advanced</option>
         </select>
       </label>
+
+      {language === "French" && (
+        <label>
+          <span className="label">Grade (French Immersion)</span>
+          <select
+            value={grade}
+            onChange={(e) => {
+              const value = e.target.value;
+              setGrade(value);
+              if (value) setLevel(levelForGrade(Number(value) as Grade));
+            }}
+            className="input"
+            disabled={loading}
+          >
+            <option value="">Auto (from level)</option>
+            {CURRICULUM_GRADES.map((g) => (
+              <option key={g} value={g}>
+                Grade {g}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <label className="sm:col-span-2">
         <span className="label">Narrator voice</span>

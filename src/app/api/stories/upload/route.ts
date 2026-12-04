@@ -4,6 +4,11 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { stories, scenes } from "@/lib/db/schema";
 import { clampLevel, generateSceneAudio } from "@/lib/ai";
+import {
+  CURRICULUM_PROGRAM,
+  levelForGrade,
+  resolveGrade,
+} from "@/lib/curriculum/levels";
 
 export const maxDuration = 300;
 
@@ -14,6 +19,7 @@ type Body = {
   language?: string;
   difficulty?: number;
   voice?: "male" | "female";
+  grade?: number | string | null;
   scenes?: SceneInput[];
 };
 
@@ -37,7 +43,10 @@ export async function POST(req: Request) {
   if (!Number.isFinite(difficulty) || difficulty < 1 || difficulty > 3) {
     return new NextResponse("Difficulty must be 1–3", { status: 400 });
   }
-  const level = clampLevel(difficulty);
+  const curriculumGrade = resolveGrade({ grade: body.grade, difficulty, language });
+  const level = curriculumGrade
+    ? levelForGrade(curriculumGrade)
+    : clampLevel(difficulty);
   if (uploadedScenes.length === 0) {
     return new NextResponse("At least one scene is required", { status: 400 });
   }
@@ -57,6 +66,8 @@ export async function POST(req: Request) {
       language,
       imageStyle: "Custom",
       voice,
+      curriculumGrade,
+      curriculumProgram: curriculumGrade ? CURRICULUM_PROGRAM : null,
       creatorId: session.user.id,
     })
     .returning();

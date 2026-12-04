@@ -26,6 +26,8 @@ export default async function UploadStoryPage() {
         <p className="mt-1 text-sm text-ink-500">
           Add your own images and captions — we&apos;ll narrate each page in a
           native voice. Paste a screenshot, drag images in, or click to browse.
+          For French, you can tag a French Immersion grade for curriculum
+          alignment.
         </p>
       </div>
       <UploadStoryForm />

@@ -127,6 +127,8 @@ export const stories = pgTable(
     creatorId: uuid("creator_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    curriculumGrade: integer("curriculum_grade"),
+    curriculumProgram: text("curriculum_program"),
     createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
     archivedAt: timestamp("archived_at", { mode: "date" }),
   },

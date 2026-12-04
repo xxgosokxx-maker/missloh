@@ -23,6 +23,7 @@ export default async function TeacherStoryPage({
         language: stories.language,
         difficulty: stories.difficulty,
         imageStyle: stories.imageStyle,
+        curriculumGrade: stories.curriculumGrade,
       })
       .from(stories)
       .where(and(eq(stories.id, id), eq(stories.creatorId, session!.user.id))),
@@ -54,6 +55,9 @@ export default async function TeacherStoryPage({
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span className="badge">{story.language}</span>
           <span className="badge">Lv {story.difficulty}</span>
+          {story.curriculumGrade && (
+            <span className="badge">FI Grade {story.curriculumGrade}</span>
+          )}
           <span className="badge">{story.imageStyle}</span>
           <RegenerateAllAudioButton
             storyId={story.id}

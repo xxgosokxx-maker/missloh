@@ -2,12 +2,31 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import {
+  CURRICULUM_GRADES,
+  levelForGrade,
+  type AppLevel,
+  type Grade,
+} from "@/lib/curriculum/levels";
 import { ART_STYLES } from "@/lib/artStyles";
 
 export function StoryGenerator() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [language, setLanguage] = useState("Mandarin");
+  const [level, setLevel] = useState<AppLevel>(1);
+  const [grade, setGrade] = useState<string>("");
+
+  function onLanguageChange(value: string) {
+    setLanguage(value);
+    if (value !== "French") setGrade("");
+  }
+
+  function onGradeChange(value: string) {
+    setGrade(value);
+    if (value) setLevel(levelForGrade(Number(value) as Grade));
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -17,10 +36,11 @@ export function StoryGenerator() {
     const payload = {
       title: String(form.get("title")),
       description: String(form.get("description")),
-      difficulty: Number(form.get("difficulty")),
-      language: String(form.get("language")),
+      difficulty: level,
+      language,
       imageStyle: String(form.get("imageStyle")),
       voice: String(form.get("voice")),
+      grade: grade ? Number(grade) : null,
     };
     try {
       const res = await fetch("/api/stories", {
@@ -61,7 +81,13 @@ export function StoryGenerator() {
       </label>
       <label>
         <span className="label">Language</span>
-        <select required name="language" defaultValue="Mandarin" className="input">
+        <select
+          required
+          name="language"
+          value={language}
+          onChange={(e) => onLanguageChange(e.target.value)}
+          className="input"
+        >
           <option value="French">French</option>
           <option value="Mandarin">Mandarin</option>
         </select>
@@ -78,12 +104,37 @@ export function StoryGenerator() {
       </label>
       <label>
         <span className="label">Level</span>
-        <select required name="difficulty" defaultValue="1" className="input">
+        <select
+          required
+          name="difficulty"
+          value={String(level)}
+          disabled={!!grade}
+          onChange={(e) => setLevel(Number(e.target.value) as AppLevel)}
+          className="input disabled:opacity-60"
+        >
           <option value="1">1 — Beginner</option>
           <option value="2">2 — Intermediate</option>
           <option value="3">3 — Advanced</option>
         </select>
       </label>
+      {language === "French" && (
+        <label>
+          <span className="label">Grade (French Immersion)</span>
+          <select
+            name="grade"
+            value={grade}
+            onChange={(e) => onGradeChange(e.target.value)}
+            className="input"
+          >
+            <option value="">Auto (from level)</option>
+            {CURRICULUM_GRADES.map((g) => (
+              <option key={g} value={g}>
+                Grade {g}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="sm:col-span-2">
         <span className="label">Narrator voice</span>
         <div className="mt-1 grid grid-cols-2 gap-2">
@@ -93,6 +144,12 @@ export function StoryGenerator() {
           <VoicePill value="male">♂ Male</VoicePill>
         </div>
       </label>
+      {language === "French" && (
+        <p className="text-xs text-ink-500 sm:col-span-2">
+          Stories are aligned to the Ontario French Immersion curriculum. Picking
+          a grade also sets the level; leave it on Auto to use the level.
+        </p>
+      )}
       <div className="flex items-end sm:col-span-2">
         <button disabled={loading} className="btn-primary w-full">
           {loading ? "Generating…" : "Generate story"}

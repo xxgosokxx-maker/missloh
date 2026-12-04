@@ -4,6 +4,11 @@ import { db } from "@/lib/db";
 import { stories, scenes } from "@/lib/db/schema";
 import { and, asc, eq } from "drizzle-orm";
 import { clampLevel, generateSceneAudio, regenerateSubtitles } from "@/lib/ai";
+import {
+  CURRICULUM_PROGRAM,
+  levelForGrade,
+  resolveGrade,
+} from "@/lib/curriculum/levels";
 
 export const maxDuration = 300;
 
@@ -17,14 +22,18 @@ export async function POST(
   }
 
   const { id } = await params;
-  const { language, difficulty, title, voice } = (await req.json()) as {
+  const { language, difficulty, title, voice, grade } = (await req.json()) as {
     language: string;
     difficulty: number;
     title?: string;
     voice?: "male" | "female";
+    grade?: number | string | null;
   };
   const vox: "male" | "female" = voice === "male" ? "male" : "female";
-  const level = clampLevel(difficulty);
+  const curriculumGrade = resolveGrade({ grade, difficulty, language });
+  const level = curriculumGrade
+    ? levelForGrade(curriculumGrade)
+    : clampLevel(difficulty);
 
   const [source] = await db
     .select()
@@ -50,6 +59,7 @@ export async function POST(
     language,
     difficulty: level,
     imagePrompts: sourceScenes.map((s) => s.imagePrompt),
+    grade: curriculumGrade,
   });
 
   const [newStory] = await db
@@ -61,6 +71,8 @@ export async function POST(
       language,
       imageStyle: source.imageStyle,
       voice: vox,
+      curriculumGrade,
+      curriculumProgram: curriculumGrade ? CURRICULUM_PROGRAM : null,
       creatorId: session.user.id,
     })
     .returning();

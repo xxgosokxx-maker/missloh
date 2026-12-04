@@ -11,6 +11,11 @@ import {
   uploadRenderedImage,
   type RenderedImage,
 } from "@/lib/ai";
+import {
+  CURRICULUM_PROGRAM,
+  levelForGrade,
+  resolveGrade,
+} from "@/lib/curriculum/levels";
 
 export const maxDuration = 300;
 
@@ -35,7 +40,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
-  const { title, description, difficulty, language, imageStyle, voice } =
+  const { title, description, difficulty, language, imageStyle, voice, grade } =
     body as {
       title: string;
       description: string;
@@ -43,6 +48,7 @@ export async function POST(req: Request) {
       language: string;
       imageStyle: string;
       voice?: "male" | "female";
+      grade?: number | string | null;
     };
   const trimmedTitle = typeof title === "string" ? title.trim() : "";
   if (!trimmedTitle) {
@@ -55,7 +61,10 @@ export async function POST(req: Request) {
     );
   }
   const vox: "male" | "female" = voice === "male" ? "male" : "female";
-  const level = clampLevel(difficulty);
+  const curriculumGrade = resolveGrade({ grade, difficulty, language });
+  const level = curriculumGrade
+    ? levelForGrade(curriculumGrade)
+    : clampLevel(difficulty);
 
   const { characters, scenes: generatedScenes } = await generateStoryScenes({
     title: trimmedTitle,
@@ -63,6 +72,7 @@ export async function POST(req: Request) {
     difficulty: level,
     language,
     imageStyle,
+    grade: curriculumGrade,
   });
 
   const [story] = await db
@@ -74,6 +84,8 @@ export async function POST(req: Request) {
       language,
       imageStyle,
       voice: vox,
+      curriculumGrade,
+      curriculumProgram: curriculumGrade ? CURRICULUM_PROGRAM : null,
       creatorId: session.user.id,
     })
     .returning();

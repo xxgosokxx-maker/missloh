@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { uploadBlob } from "@/lib/blob";
 import { fetchWithRetry } from "@/lib/fetchRetry";
+import {
+  buildCurriculumPrompt,
+  getFrenchImmersionBrief,
+} from "@/lib/curriculum/frenchImmersion";
+import { isFrenchLanguage } from "@/lib/curriculum/levels";
 
 const SceneSchema = z.object({
   subtitle: z
@@ -75,6 +80,7 @@ export type GenerateStoryInput = {
   difficulty: number;
   language: string;
   imageStyle: string;
+  grade?: number | null;
 };
 
 function languageLabel(language: string): string {
@@ -139,6 +145,12 @@ async function generateOpenRouterJson<T>(opts: {
 export async function generateStoryScenes(input: GenerateStoryInput) {
   const lang = languageLabel(input.language);
   const level = clampLevel(input.difficulty);
+  const brief = isFrenchLanguage(input.language)
+    ? getFrenchImmersionBrief(input.grade, level)
+    : null;
+  const subtitleLength = brief
+    ? ` Keep each subtitle to ${brief.captionTarget.min}–${brief.captionTarget.max} words.`
+    : "";
   return generateOpenRouterJson({
     name: "story",
     schema: STORY_JSON_SCHEMA,
@@ -152,11 +164,11 @@ Difficulty (1 = beginner, 3 = advanced near-native): ${level}
 - Level 1: very short sentences, present tense, high-frequency vocabulary only
 - Level 2: compound sentences, common past/future tenses, everyday vocabulary
 - Level 3: longer sentences, varied tenses and connectors, richer vocabulary and idiom
-
+${brief ? `\n${buildCurriculumPrompt(brief)}\n` : ""}
 Return a character bible AND 5-7 scenes.
 
 - characters: 1-3 sentences describing the recurring characters' species, colors, clothing, hair, and distinctive features. These will be illustrated consistently across every scene.
-- scenes[].subtitle: one sentence the student will read aloud, IN ${lang}, matched to difficulty level. For Chinese: use ONLY Traditional characters (e.g. 學, 愛, 們, 說, 買) — never Simplified (e.g. 学, 爱, 们, 说, 买).
+- scenes[].subtitle: one sentence the student will read aloud, IN ${lang}, matched to difficulty level.${subtitleLength} For Chinese: use ONLY Traditional characters (e.g. 學, 愛, 們, 說, 買) — never Simplified (e.g. 学, 爱, 们, 说, 买).
 - scenes[].imagePrompt: a vivid visual scene description in English. Describe WHAT the characters are doing and WHERE — do NOT re-describe the characters themselves (the bible handles that). Mention art style "${input.imageStyle}".`,
   });
 }
@@ -167,9 +179,16 @@ export async function regenerateSubtitles(opts: {
   language: string;
   difficulty: number;
   imagePrompts: string[];
+  grade?: number | null;
 }): Promise<string[]> {
   const lang = languageLabel(opts.language);
   const level = clampLevel(opts.difficulty);
+  const brief = isFrenchLanguage(opts.language)
+    ? getFrenchImmersionBrief(opts.grade, level)
+    : null;
+  const subtitleLength = brief
+    ? ` Keep each subtitle to ${brief.captionTarget.min}–${brief.captionTarget.max} words.`
+    : "";
   const object = await generateOpenRouterJson({
     name: "subtitles",
     schema: SUBTITLE_LIST_JSON_SCHEMA,
@@ -178,8 +197,8 @@ export async function regenerateSubtitles(opts: {
 - Level 1: very short sentences, present tense, high-frequency vocabulary only
 - Level 2: compound sentences, common past/future tenses, everyday vocabulary
 - Level 3: longer sentences, varied tenses and connectors, richer vocabulary and idiom
-
-The original story stays the same visually. You MUST return exactly ${opts.imagePrompts.length} subtitles, one per scene, in order, each written IN ${lang}. For Chinese: use ONLY Traditional characters (e.g. 學, 愛, 們, 說, 買) — never Simplified (e.g. 学, 爱, 们, 说, 买).
+${brief ? `\n${buildCurriculumPrompt(brief)}\n` : ""}
+The original story stays the same visually. You MUST return exactly ${opts.imagePrompts.length} subtitles, one per scene, in order, each written IN ${lang}.${subtitleLength} For Chinese: use ONLY Traditional characters (e.g. 學, 愛, 們, 說, 買) — never Simplified (e.g. 学, 爱, 们, 说, 买).
 
 Title: ${opts.title}
 Description: ${opts.description}

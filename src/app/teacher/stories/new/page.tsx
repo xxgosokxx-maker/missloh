@@ -24,8 +24,10 @@ export default async function NewStoryPage() {
           Generate a new story
         </h2>
         <p className="mt-1 text-sm text-ink-500">
-          Pick a language, art style, and difficulty. We&apos;ll draft scenes,
-          illustrate them, and narrate them in a natural voice.
+          Pick a language, art style, and difficulty. For French, choose a
+          French Immersion grade to align the story with the Ontario
+          curriculum. We&apos;ll draft scenes, illustrate them, and narrate them
+          in a natural voice.
         </p>
       </div>
       <StoryGenerator />
