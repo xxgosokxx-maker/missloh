@@ -1,4 +1,10 @@
-import { randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
+import {
+  createHmac,
+  randomBytes,
+  randomInt,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
 import { promisify } from "node:util";
 
 const scryptAsync = promisify(scrypt) as (
@@ -37,4 +43,19 @@ export async function verifyPin(
 
 export function generatePin(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
+}
+
+function pinPepper(): string {
+  const pepper = process.env.PIN_PEPPER || process.env.AUTH_SECRET;
+  if (!pepper) {
+    throw new Error("PIN_PEPPER (or AUTH_SECRET) must be set for PIN lookups");
+  }
+  return pepper;
+}
+
+// Deterministic, peppered key so sign-in can find the one matching student in
+// a single indexed query instead of scrypt-verifying every PIN student.
+// The pepper keeps the 6-digit PIN space out of reach of a precomputed table.
+export function pinLookup(pin: string): string {
+  return createHmac("sha256", pinPepper()).update(pin).digest("hex");
 }

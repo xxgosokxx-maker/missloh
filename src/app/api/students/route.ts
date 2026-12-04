@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
-import { generatePin, hashPin } from "@/lib/pin";
+import { generatePin, hashPin, pinLookup } from "@/lib/pin";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -28,6 +28,7 @@ export async function POST(req: Request) {
     role: "student",
     authKind: "pin",
     pinHash,
+    pinLookup: pinLookup(pin),
     pinUpdatedAt: new Date(),
   });
 

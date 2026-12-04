@@ -13,28 +13,29 @@ export const dynamic = "force-dynamic";
 export default async function StudentHomePage() {
   const session = await auth();
 
-  const rows = await db
-    .select({
-      id: assignments.id,
-      storyId: stories.id,
-      title: stories.title,
-      description: stories.description,
-      rating: assignments.rating,
-      createdAt: assignments.createdAt,
-    })
-    .from(assignments)
-    .innerJoin(stories, eq(stories.id, assignments.storyId))
-    .where(eq(assignments.studentId, session!.user.id))
-    .orderBy(desc(assignments.createdAt));
-
-  const [me] = await db
-    .select({
-      name: users.name,
-      tag: users.tag,
-      avatarUrl: users.avatarUrl,
-    })
-    .from(users)
-    .where(eq(users.id, session!.user.id));
+  const [rows, [me]] = await Promise.all([
+    db
+      .select({
+        id: assignments.id,
+        storyId: stories.id,
+        title: stories.title,
+        description: stories.description,
+        rating: assignments.rating,
+        createdAt: assignments.createdAt,
+      })
+      .from(assignments)
+      .innerJoin(stories, eq(stories.id, assignments.storyId))
+      .where(eq(assignments.studentId, session!.user.id))
+      .orderBy(desc(assignments.createdAt)),
+    db
+      .select({
+        name: users.name,
+        tag: users.tag,
+        avatarUrl: users.avatarUrl,
+      })
+      .from(users)
+      .where(eq(users.id, session!.user.id)),
+  ]);
   const myTag = me?.tag ?? null;
 
   const leaderboardRaw = myTag

@@ -16,6 +16,28 @@ const PHASE_LABEL: Record<Phase, string> = {
   creating: "Creating story (generating audio)…",
 };
 
+const UPLOAD_CONCURRENCY = 3;
+
+async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const workers = Array.from(
+    { length: Math.min(limit, items.length) },
+    async () => {
+      while (next < items.length) {
+        const index = next++;
+        results[index] = await fn(items[index], index);
+      }
+    }
+  );
+  await Promise.all(workers);
+  return results;
+}
+
 export function UploadStoryForm() {
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -95,23 +117,22 @@ export function UploadStoryForm() {
 
     try {
       setPhase("compressing");
-      const compressed = await Promise.all(
-        scenesList.map((s) => compressImageToWebp(s.file))
+      const compressed = await mapLimit(
+        scenesList,
+        UPLOAD_CONCURRENCY,
+        (s) => compressImageToWebp(s.file)
       );
 
       setPhase("uploading");
-      const uploaded = await Promise.all(
-        compressed.map((blob, i) =>
-          upload(
-            `stories/upload/${tempId}/scene-${i}.webp`,
-            blob,
-            {
-              access: "public",
-              handleUploadUrl: "/api/upload",
-              contentType: "image/webp",
-            }
-          )
-        )
+      const uploaded = await mapLimit(
+        compressed,
+        UPLOAD_CONCURRENCY,
+        (blob, i) =>
+          upload(`stories/upload/${tempId}/scene-${i}.webp`, blob, {
+            access: "public",
+            handleUploadUrl: "/api/upload",
+            contentType: "image/webp",
+          })
       );
 
       setPhase("creating");

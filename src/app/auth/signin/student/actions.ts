@@ -3,10 +3,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { users, classCodes } from "@/lib/db/schema";
-import { verifyPin } from "@/lib/pin";
+import { pinLookup, verifyPin } from "@/lib/pin";
 import { createStudentSession } from "@/lib/studentSession";
 import { getIp, isRateLimited, recordAttempt } from "@/lib/rateLimit";
 
@@ -55,15 +55,34 @@ export async function studentSignInAction(
     return { ok: false, error: GENERIC_ERROR };
   }
 
-  const pinStudents = await db
+  const lookup = pinLookup(pin);
+  const [match] = await db
     .select({ id: users.id, pinHash: users.pinHash })
     .from(users)
-    .where(eq(users.authKind, "pin"));
+    .where(and(eq(users.authKind, "pin"), eq(users.pinLookup, lookup)))
+    .limit(1);
 
   let matchedId: string | null = null;
-  for (const s of pinStudents) {
-    const ok = await verifyPin(pin, s.pinHash);
-    if (ok && !matchedId) matchedId = s.id;
+  if (match && (await verifyPin(pin, match.pinHash))) {
+    matchedId = match.id;
+  } else {
+    // Legacy PIN students created before pin_lookup existed can't be
+    // backfilled without their plaintext PIN, so fall back to a scan of only
+    // those rows and record the lookup on the first successful sign-in.
+    const legacy = await db
+      .select({ id: users.id, pinHash: users.pinHash })
+      .from(users)
+      .where(and(eq(users.authKind, "pin"), isNull(users.pinLookup)));
+    for (const s of legacy) {
+      if (await verifyPin(pin, s.pinHash)) {
+        matchedId = s.id;
+        await db
+          .update(users)
+          .set({ pinLookup: lookup })
+          .where(eq(users.id, s.id));
+        break;
+      }
+    }
   }
 
   if (!matchedId) {

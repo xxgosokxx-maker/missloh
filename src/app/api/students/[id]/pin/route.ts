@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users, sessions } from "@/lib/db/schema";
-import { generatePin, hashPin } from "@/lib/pin";
+import { generatePin, hashPin, pinLookup } from "@/lib/pin";
 
 export async function POST(
   _req: Request,
@@ -31,7 +31,7 @@ export async function POST(
 
   await db
     .update(users)
-    .set({ pinHash, pinUpdatedAt: new Date() })
+    .set({ pinHash, pinLookup: pinLookup(pin), pinUpdatedAt: new Date() })
     .where(eq(users.id, id));
 
   await db.delete(sessions).where(eq(sessions.userId, id));

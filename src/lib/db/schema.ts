@@ -16,23 +16,31 @@ import type { AdapterAccountType } from "next-auth/adapters";
 
 export const roleEnum = pgEnum("role", ["teacher", "student"]);
 
-export const users = pgTable("users", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  email: text("email").notNull().unique(),
-  name: text("name"),
-  image: text("image"),
-  emailVerified: timestamp("emailVerified", { mode: "date" }),
-  role: roleEnum("role"),
-  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
-  pinHash: text("pin_hash"),
-  pinUpdatedAt: timestamp("pin_updated_at", { mode: "date" }),
-  authKind: text("auth_kind").notNull().default("google"),
-  tag: text("tag"),
-  lastLoginAt: timestamp("last_login_at", { mode: "date" }),
-  avatarUrl: text("avatar_url"),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    email: text("email").notNull().unique(),
+    name: text("name"),
+    image: text("image"),
+    emailVerified: timestamp("emailVerified", { mode: "date" }),
+    role: roleEnum("role"),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    pinHash: text("pin_hash"),
+    pinLookup: text("pin_lookup"),
+    pinUpdatedAt: timestamp("pin_updated_at", { mode: "date" }),
+    authKind: text("auth_kind").notNull().default("google"),
+    tag: text("tag"),
+    lastLoginAt: timestamp("last_login_at", { mode: "date" }),
+    avatarUrl: text("avatar_url"),
+  },
+  (t) => ({
+    roleTagIdx: index("users_role_tag_idx").on(t.role, t.tag),
+    pinLookupIdx: index("users_pin_lookup_idx").on(t.pinLookup),
+  })
+);
 
 export const classCodes = pgTable("class_codes", {
   id: uuid("id")
@@ -104,36 +112,52 @@ export const verificationTokens = pgTable(
   (vt) => ({ compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }) })
 );
 
-export const stories = pgTable("stories", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  title: text("title").notNull(),
-  description: text("description").notNull(),
-  difficulty: integer("difficulty").notNull().default(1),
-  language: text("language").notNull().default("English"),
-  imageStyle: text("image_style").notNull().default("watercolor"),
-  voice: text("voice").notNull().default("female"),
-  creatorId: uuid("creator_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
-  archivedAt: timestamp("archived_at", { mode: "date" }),
-});
+export const stories = pgTable(
+  "stories",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    difficulty: integer("difficulty").notNull().default(1),
+    language: text("language").notNull().default("English"),
+    imageStyle: text("image_style").notNull().default("watercolor"),
+    voice: text("voice").notNull().default("female"),
+    creatorId: uuid("creator_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+    archivedAt: timestamp("archived_at", { mode: "date" }),
+  },
+  (t) => ({
+    creatorCreatedIdx: index("stories_creator_created_idx").on(
+      t.creatorId,
+      t.createdAt
+    ),
+  })
+);
 
-export const scenes = pgTable("scenes", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  storyId: uuid("story_id")
-    .notNull()
-    .references(() => stories.id, { onDelete: "cascade" }),
-  subtitle: text("subtitle").notNull(),
-  imagePrompt: text("image_prompt").notNull(),
-  imageUrl: text("image_url"),
-  audioUrl: text("audio_url"),
-  order: integer("order").notNull(),
-});
+export const scenes = pgTable(
+  "scenes",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => stories.id, { onDelete: "cascade" }),
+    subtitle: text("subtitle").notNull(),
+    imagePrompt: text("image_prompt").notNull(),
+    imageUrl: text("image_url"),
+    audioUrl: text("audio_url"),
+    order: integer("order").notNull(),
+  },
+  (t) => ({
+    storyOrderIdx: index("scenes_story_order_idx").on(t.storyId, t.order),
+    orderIdx: index("scenes_order_idx").on(t.order),
+  })
+);
 
 export const assignments = pgTable(
   "assignments",

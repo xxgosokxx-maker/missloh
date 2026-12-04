@@ -23,53 +23,49 @@ export default async function TeacherReviewPage({
   const { studentId, storyId } = await params;
   const session = await auth();
 
-  const [story] = await db
-    .select()
-    .from(stories)
-    .where(
-      and(
-        eq(stories.id, storyId),
-        eq(stories.creatorId, session!.user.id)
-      )
-    );
+  const [[story], [student], [assignment]] = await Promise.all([
+    db
+      .select()
+      .from(stories)
+      .where(and(eq(stories.id, storyId), eq(stories.creatorId, session!.user.id))),
+    db
+      .select({ id: users.id, name: users.name, avatarUrl: users.avatarUrl })
+      .from(users)
+      .where(eq(users.id, studentId)),
+    db
+      .select()
+      .from(assignments)
+      .where(
+        and(
+          eq(assignments.studentId, studentId),
+          eq(assignments.storyId, storyId)
+        )
+      ),
+  ]);
   if (!story) notFound();
-
-  const [student] = await db
-    .select({ id: users.id, name: users.name, avatarUrl: users.avatarUrl })
-    .from(users)
-    .where(eq(users.id, studentId));
   if (!student) notFound();
 
-  const [assignment] = await db
-    .select()
-    .from(assignments)
-    .where(
-      and(
-        eq(assignments.studentId, studentId),
-        eq(assignments.storyId, storyId)
-      )
-    );
-
-  const sceneRows = await db
-    .select()
-    .from(scenes)
-    .where(eq(scenes.storyId, story.id))
-    .orderBy(asc(scenes.order));
-
-  const recs = assignment
-    ? await db
-        .select({
-          sceneId: recordings.sceneId,
-          audioUrl: recordings.audioUrl,
-          aiScore: recordings.aiScore,
-          aiAccuracy: recordings.aiAccuracy,
-          aiClarity: recordings.aiClarity,
-          aiFeedback: recordings.aiFeedback,
-          aiTranscript: recordings.aiTranscript,
-        })
-        .from(recordings)
-        .where(eq(recordings.assignmentId, assignment.id))
-    : [];
+  const [sceneRows, recs] = await Promise.all([
+    db
+      .select()
+      .from(scenes)
+      .where(eq(scenes.storyId, storyId))
+      .orderBy(asc(scenes.order)),
+    assignment
+      ? db
+          .select({
+            sceneId: recordings.sceneId,
+            audioUrl: recordings.audioUrl,
+            aiScore: recordings.aiScore,
+            aiAccuracy: recordings.aiAccuracy,
+            aiClarity: recordings.aiClarity,
+            aiFeedback: recordings.aiFeedback,
+            aiTranscript: recordings.aiTranscript,
+          })
+          .from(recordings)
+          .where(eq(recordings.assignmentId, assignment.id))
+      : Promise.resolve([]),
+  ]);
   const recBySceneId = new Map(recs.map((r) => [r.sceneId, r]));
 
   return (

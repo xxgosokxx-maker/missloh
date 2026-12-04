@@ -15,19 +15,18 @@ export default async function TeacherStoryPage({
 }) {
   const { id } = await params;
   const session = await auth();
-  const [story] = await db
-    .select()
-    .from(stories)
-    .where(
-      and(eq(stories.id, id), eq(stories.creatorId, session!.user.id))
-    );
+  const [[story], sceneRows] = await Promise.all([
+    db
+      .select()
+      .from(stories)
+      .where(and(eq(stories.id, id), eq(stories.creatorId, session!.user.id))),
+    db
+      .select()
+      .from(scenes)
+      .where(eq(scenes.storyId, id))
+      .orderBy(asc(scenes.order)),
+  ]);
   if (!story) notFound();
-
-  const sceneRows = await db
-    .select()
-    .from(scenes)
-    .where(eq(scenes.storyId, story.id))
-    .orderBy(asc(scenes.order));
 
   return (
     <div className="space-y-6">

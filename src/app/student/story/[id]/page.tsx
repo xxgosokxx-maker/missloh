@@ -25,21 +25,18 @@ export default async function StudentStoryPage({
     );
   if (!assignment) notFound();
 
-  const [story] = await db
-    .select()
-    .from(stories)
-    .where(eq(stories.id, id));
-
-  const sceneRows = await db
-    .select()
-    .from(scenes)
-    .where(eq(scenes.storyId, id))
-    .orderBy(asc(scenes.order));
-
-  const recs = await db
-    .select()
-    .from(recordings)
-    .where(eq(recordings.assignmentId, assignment.id));
+  const [[story], sceneRows, recs] = await Promise.all([
+    db.select().from(stories).where(eq(stories.id, id)),
+    db
+      .select()
+      .from(scenes)
+      .where(eq(scenes.storyId, id))
+      .orderBy(asc(scenes.order)),
+    db
+      .select()
+      .from(recordings)
+      .where(eq(recordings.assignmentId, assignment.id)),
+  ]);
   const recBySceneId = new Map(recs.map((r) => [r.sceneId, r]));
 
   return (

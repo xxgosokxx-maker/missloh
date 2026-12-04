@@ -21,44 +21,44 @@ export const dynamic = "force-dynamic";
 export default async function TeacherStudentsPage() {
   const session = await auth();
 
-  const students = await db
-    .select({
-      id: users.id,
-      name: users.name,
-      email: users.email,
-      authKind: users.authKind,
-      tag: users.tag,
-      lastLoginAt: users.lastLoginAt,
-      avatarUrl: users.avatarUrl,
-    })
-    .from(users)
-    .where(eq(users.role, "student"))
-    .orderBy(sql`${users.tag} nulls last`, asc(users.name));
-
-  const teacherStories = await db
-    .select({
-      id: stories.id,
-      title: stories.title,
-      language: stories.language,
-      difficulty: stories.difficulty,
-    })
-    .from(stories)
-    .where(eq(stories.creatorId, session!.user.id))
-    .orderBy(desc(stories.createdAt));
-
-  const myAssignments = await db
-    .select({
-      id: assignments.id,
-      studentId: assignments.studentId,
-      storyId: assignments.storyId,
-      storyTitle: stories.title,
-      language: stories.language,
-      difficulty: stories.difficulty,
-      rating: assignments.rating,
-    })
-    .from(assignments)
-    .innerJoin(stories, eq(stories.id, assignments.storyId))
-    .where(eq(assignments.assignedBy, session!.user.id));
+  const [students, teacherStories, myAssignments] = await Promise.all([
+    db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        authKind: users.authKind,
+        tag: users.tag,
+        lastLoginAt: users.lastLoginAt,
+        avatarUrl: users.avatarUrl,
+      })
+      .from(users)
+      .where(eq(users.role, "student"))
+      .orderBy(sql`${users.tag} nulls last`, asc(users.name)),
+    db
+      .select({
+        id: stories.id,
+        title: stories.title,
+        language: stories.language,
+        difficulty: stories.difficulty,
+      })
+      .from(stories)
+      .where(eq(stories.creatorId, session!.user.id))
+      .orderBy(desc(stories.createdAt)),
+    db
+      .select({
+        id: assignments.id,
+        studentId: assignments.studentId,
+        storyId: assignments.storyId,
+        storyTitle: stories.title,
+        language: stories.language,
+        difficulty: stories.difficulty,
+        rating: assignments.rating,
+      })
+      .from(assignments)
+      .innerJoin(stories, eq(stories.id, assignments.storyId))
+      .where(eq(assignments.assignedBy, session!.user.id)),
+  ]);
 
   return (
     <div className="space-y-8">
