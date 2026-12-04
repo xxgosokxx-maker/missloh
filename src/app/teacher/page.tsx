@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { stories, scenes, users, assignments } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
+import Image from "next/image";
 import Link from "next/link";
 import { DeleteStoryButton } from "@/components/DeleteStoryButton";
 import { RenameStoryButton } from "@/components/RenameStoryButton";
@@ -20,7 +21,15 @@ import { displayName } from "@/lib/names";
 
 export const dynamic = "force-dynamic";
 
-type Story = typeof stories.$inferSelect;
+type Story = {
+  id: string;
+  title: string;
+  difficulty: number;
+  language: string;
+  imageStyle: string;
+  createdAt: Date;
+  archivedAt: Date | null;
+};
 
 function parseSort(value: string | string[] | undefined): SortKey {
   const v = Array.isArray(value) ? value[0] : value;
@@ -53,7 +62,15 @@ export default async function TeacherStoriesPage({
 
   const [allStories, studentRows, myAssignments, thumbRows] = await Promise.all([
     db
-      .select()
+      .select({
+        id: stories.id,
+        title: stories.title,
+        difficulty: stories.difficulty,
+        language: stories.language,
+        imageStyle: stories.imageStyle,
+        createdAt: stories.createdAt,
+        archivedAt: stories.archivedAt,
+      })
       .from(stories)
       .where(eq(stories.creatorId, session!.user.id)),
     db
@@ -275,10 +292,11 @@ function StoryCard({
             aria-label={`Open ${story.title}`}
           >
             {thumbUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              <Image
                 src={thumbUrl}
                 alt=""
+                width={64}
+                height={64}
                 className="h-full w-full object-cover"
               />
             ) : (

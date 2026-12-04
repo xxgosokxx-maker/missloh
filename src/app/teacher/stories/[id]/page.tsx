@@ -17,11 +17,22 @@ export default async function TeacherStoryPage({
   const session = await auth();
   const [[story], sceneRows] = await Promise.all([
     db
-      .select()
+      .select({
+        id: stories.id,
+        title: stories.title,
+        language: stories.language,
+        difficulty: stories.difficulty,
+        imageStyle: stories.imageStyle,
+      })
       .from(stories)
       .where(and(eq(stories.id, id), eq(stories.creatorId, session!.user.id))),
     db
-      .select()
+      .select({
+        id: scenes.id,
+        subtitle: scenes.subtitle,
+        imageUrl: scenes.imageUrl,
+        audioUrl: scenes.audioUrl,
+      })
       .from(scenes)
       .where(eq(scenes.storyId, id))
       .orderBy(asc(scenes.order)),

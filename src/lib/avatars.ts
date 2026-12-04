@@ -1,22 +1,6 @@
-export const ART_STYLES = [
-  "Marvel",
-  "Disney",
-  "Ghibli",
-  "Lego",
-  "Toriyama",
-  "Chibi / Super Deformed",
-  "Ligne Claire",
-  "90s Cel-Shaded Anime",
-  "CalArts",
-  "Ukiyo-e",
-  "90s Mecha",
-  "Classic Shonen",
-  "Shojo",
-  "Sanrio",
-  "Pokemon",
-] as const;
+import { ART_STYLES, type ArtStyle } from "@/lib/artStyles";
 
-export type ArtStyle = (typeof ART_STYLES)[number];
+export { ART_STYLES, type ArtStyle };
 
 export type AvatarGender = "male" | "female";
 export type AvatarIndex = 1 | 2;

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { displayName } from "@/lib/names";
 
 type Size = "sm" | "md" | "lg";
@@ -7,6 +8,8 @@ const SIZE_CLASSES: Record<Size, string> = {
   md: "h-10 w-10 text-sm",
   lg: "h-24 w-24 text-2xl",
 };
+
+const SIZE_PX: Record<Size, number> = { sm: 28, md: 40, lg: 96 };
 
 export function Avatar({
   url,
@@ -25,11 +28,12 @@ export function Avatar({
       <span
         className={`${cls} relative inline-block overflow-hidden ring-1 ring-ink-200`}
       >
-        <img
+        <Image
           src={url}
           alt=""
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover"
+          fill
+          sizes={`${SIZE_PX[size]}px`}
+          className="object-cover"
           style={{ transform: "scale(1.35)", transformOrigin: "50% 30%" }}
         />
       </span>

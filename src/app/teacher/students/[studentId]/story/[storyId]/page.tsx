@@ -25,7 +25,7 @@ export default async function TeacherReviewPage({
 
   const [[story], [student], [assignment]] = await Promise.all([
     db
-      .select()
+      .select({ id: stories.id, title: stories.title })
       .from(stories)
       .where(and(eq(stories.id, storyId), eq(stories.creatorId, session!.user.id))),
     db
@@ -33,7 +33,7 @@ export default async function TeacherReviewPage({
       .from(users)
       .where(eq(users.id, studentId)),
     db
-      .select()
+      .select({ id: assignments.id })
       .from(assignments)
       .where(
         and(
@@ -47,7 +47,12 @@ export default async function TeacherReviewPage({
 
   const [sceneRows, recs] = await Promise.all([
     db
-      .select()
+      .select({
+        id: scenes.id,
+        subtitle: scenes.subtitle,
+        imageUrl: scenes.imageUrl,
+        audioUrl: scenes.audioUrl,
+      })
       .from(scenes)
       .where(eq(scenes.storyId, storyId))
       .orderBy(asc(scenes.order)),

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ART_STYLES } from "@/lib/avatars";
+import { ART_STYLES } from "@/lib/artStyles";
 
 export function StoryGenerator() {
   const router = useRouter();

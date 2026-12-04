@@ -26,14 +26,30 @@ export default async function StudentStoryPage({
   if (!assignment) notFound();
 
   const [[story], sceneRows, recs] = await Promise.all([
-    db.select().from(stories).where(eq(stories.id, id)),
     db
-      .select()
+      .select({ id: stories.id, title: stories.title })
+      .from(stories)
+      .where(eq(stories.id, id)),
+    db
+      .select({
+        id: scenes.id,
+        subtitle: scenes.subtitle,
+        imageUrl: scenes.imageUrl,
+        audioUrl: scenes.audioUrl,
+      })
       .from(scenes)
       .where(eq(scenes.storyId, id))
       .orderBy(asc(scenes.order)),
     db
-      .select()
+      .select({
+        sceneId: recordings.sceneId,
+        audioUrl: recordings.audioUrl,
+        aiScore: recordings.aiScore,
+        aiAccuracy: recordings.aiAccuracy,
+        aiClarity: recordings.aiClarity,
+        aiFeedback: recordings.aiFeedback,
+        aiTranscript: recordings.aiTranscript,
+      })
       .from(recordings)
       .where(eq(recordings.assignmentId, assignment.id)),
   ]);

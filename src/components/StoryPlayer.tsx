@@ -1,6 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RecordingScore } from "@/components/RecordingScore";
@@ -89,6 +90,14 @@ export function StoryPlayer(props: Props) {
       if (tickTimerRef.current) clearInterval(tickTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    const neighbour =
+      scenes[idx + 1]?.imageUrl ?? scenes[idx - 1]?.imageUrl ?? null;
+    if (!neighbour) return;
+    const img = new window.Image();
+    img.src = neighbour;
+  }, [idx, scenes]);
 
   const scene = scenes[idx];
   const [liveStudentUrl, setLiveStudentUrl] = useState<
@@ -434,11 +443,13 @@ export function StoryPlayer(props: Props) {
 
         <div className="relative mx-auto aspect-[4/3] w-full max-w-[560px] overflow-hidden rounded-2xl bg-ink-100 shadow-soft ring-1 ring-ink-100">
           {scene.imageUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={scene.imageUrl}
               alt={scene.subtitle}
-              className="h-full w-full object-cover"
+              fill
+              sizes="(min-width: 640px) 560px, 100vw"
+              priority={idx === 0}
+              className="object-cover"
             />
           ) : (
             <div className="flex h-full items-center justify-center text-xs uppercase tracking-wide text-ink-400">

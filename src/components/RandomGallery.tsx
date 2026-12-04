@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 
 type GalleryItem = { url: string; subtitle: string };
@@ -9,7 +10,7 @@ export function RandomGallery({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/gallery?t=${Date.now()}`, { cache: "no-store" })
+    fetch("/api/gallery")
       .then((r) => (r.ok ? r.json() : []))
       .then((data: GalleryItem[]) => {
         if (!cancelled) setItems(data);
@@ -68,11 +69,12 @@ export function RandomGallery({ compact = false }: { compact?: boolean }) {
           key={i}
           className="group relative aspect-square overflow-hidden rounded-2xl bg-ink-100 ring-1 ring-ink-100"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={img.url}
             alt={img.subtitle}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            fill
+            sizes="(min-width: 640px) 25vw, 50vw"
+            className="object-cover transition duration-500 group-hover:scale-105"
           />
         </div>
       ))}

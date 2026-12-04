@@ -1,6 +1,6 @@
-import sharp from "sharp";
 import { z } from "zod";
 import { uploadBlob } from "@/lib/blob";
+import { fetchWithRetry } from "@/lib/fetchRetry";
 
 const SceneSchema = z.object({
   subtitle: z
@@ -82,28 +82,6 @@ function languageLabel(language: string): string {
     return "Traditional Chinese (繁體中文, as used in Taiwan / Hong Kong — NOT Simplified Chinese)";
   }
   return language;
-}
-
-async function fetchWithRetry(
-  url: string,
-  init: RequestInit,
-  attempts = 3
-): Promise<Response> {
-  let lastErr: unknown;
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const res = await fetch(url, init);
-      if (res.ok) return res;
-      if (res.status < 500 && res.status !== 429) return res;
-      lastErr = new Error(`HTTP ${res.status}`);
-    } catch (err) {
-      lastErr = err;
-    }
-    if (i < attempts - 1) {
-      await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
-    }
-  }
-  throw lastErr;
 }
 
 const OPENROUTER_TEXT_MODEL = "google/gemini-3.1-flash-lite";
@@ -353,6 +331,7 @@ export async function uploadRenderedImage(
   pathname: string,
   opts: { forceLandscape?: boolean } = {}
 ): Promise<string> {
+  const { default: sharp } = await import("sharp");
   const raw = Buffer.from(img.data, "base64");
   let pipeline = sharp(raw);
   if (opts.forceLandscape) {

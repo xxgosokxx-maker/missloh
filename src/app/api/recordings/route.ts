@@ -21,25 +21,21 @@ export async function POST(req: Request) {
     return new NextResponse("Invalid audioUrl", { status: 400 });
   }
 
-  const [assignment] = await db
-    .select({ id: assignments.id, storyId: assignments.storyId })
+  const [target] = await db
+    .select({ sceneId: scenes.id })
     .from(assignments)
+    .innerJoin(
+      scenes,
+      and(eq(scenes.id, sceneId), eq(scenes.storyId, assignments.storyId))
+    )
     .where(
       and(
         eq(assignments.id, assignmentId),
         eq(assignments.studentId, session.user.id)
       )
     );
-  if (!assignment) return new NextResponse("Forbidden", { status: 403 });
-
-  const [scene] = await db
-    .select({ id: scenes.id })
-    .from(scenes)
-    .where(and(eq(scenes.id, sceneId), eq(scenes.storyId, assignment.storyId)));
-  if (!scene) {
-    return new NextResponse("Scene does not belong to this assignment", {
-      status: 400,
-    });
+  if (!target) {
+    return new NextResponse("Assignment or scene not found", { status: 403 });
   }
 
   const [row] = await db

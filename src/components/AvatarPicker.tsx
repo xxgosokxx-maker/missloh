@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ART_STYLES, AVATARS, type Avatar } from "@/lib/avatars";
@@ -102,10 +103,12 @@ export function AvatarPicker({
                           : "ring-1 ring-ink-100 hover:ring-ink-300"
                       }`}
                     >
-                      <img
+                      <Image
                         src={a.url}
                         alt=""
-                        loading="lazy"
+                        width={256}
+                        height={256}
+                        sizes="(min-width: 640px) 25vw, 50vw"
                         className="aspect-square w-full rounded-xl object-cover"
                       />
                       <span className="text-[11px] font-medium text-ink-600">

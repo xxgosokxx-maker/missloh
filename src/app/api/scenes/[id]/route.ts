@@ -101,11 +101,13 @@ export async function DELETE(
     .where(eq(scenes.storyId, row.story.id))
     .orderBy(asc(scenes.order));
 
-  for (let i = 0; i < remaining.length; i++) {
-    if (remaining[i].order !== i) {
-      await db.update(scenes).set({ order: i }).where(eq(scenes.id, remaining[i].id));
-    }
-  }
+  await Promise.all(
+    remaining.map((scene, index) =>
+      scene.order === index
+        ? Promise.resolve()
+        : db.update(scenes).set({ order: index }).where(eq(scenes.id, scene.id))
+    )
+  );
 
   return NextResponse.json({ ok: true });
 }

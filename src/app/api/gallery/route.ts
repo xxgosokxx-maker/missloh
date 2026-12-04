@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { scenes, stories } from "@/lib/db/schema";
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 // Remixes reuse the source story's imageUrl verbatim, so collapsing by
 // imageUrl and keeping the oldest story per URL yields only originals.
@@ -26,6 +26,8 @@ export async function GET() {
     .limit(4);
 
   return NextResponse.json(rows, {
-    headers: { "Cache-Control": "no-store" },
+    headers: {
+      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+    },
   });
 }
