@@ -121,7 +121,7 @@ async function generateOpenRouterJson<T>(opts: {
         json_schema: { name: opts.name, strict: true, schema: opts.schema },
       },
     }),
-  });
+  }, 3, 90_000);
   if (!res.ok) {
     throw new Error(
       `OpenRouter ${opts.name} failed: ${res.status} ${await res.text()}`
@@ -287,7 +287,7 @@ async function renderWithOpenRouter(opts: {
       "X-Title": "Miss Loh's Language Master",
     },
     body: JSON.stringify(body),
-  });
+  }, 3, 90_000);
   if (!res.ok) {
     throw new Error(
       `OpenRouter image failed: ${res.status} ${await res.text()}`
@@ -446,7 +446,7 @@ export async function generateSceneAudio(
       instructions: ttsStyleInstruction(language, level),
       response_format: "wav",
     }),
-  });
+  }, 4, 45_000);
   if (!res.ok) {
     throw new Error(`OpenRouter TTS failed: ${res.status} ${await res.text()}`);
   }

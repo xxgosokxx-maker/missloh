@@ -62,6 +62,7 @@ export default async function TeacherStoryPage({
           <RegenerateAllAudioButton
             storyId={story.id}
             sceneCount={sceneRows.length}
+            missingCount={sceneRows.filter((s) => !s.audioUrl).length}
           />
         </div>
       </div>

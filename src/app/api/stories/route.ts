@@ -5,12 +5,12 @@ import { stories, scenes } from "@/lib/db/schema";
 import { desc, eq } from "drizzle-orm";
 import {
   clampLevel,
-  generateSceneAudio,
   generateStoryScenes,
   renderSceneImage,
   uploadRenderedImage,
   type RenderedImage,
 } from "@/lib/ai";
+import { generateSceneAudioBatch } from "@/lib/audioBatch";
 import {
   CURRICULUM_PROGRAM,
   levelForGrade,
@@ -21,7 +21,6 @@ import { mapLimit } from "@/lib/concurrency";
 export const maxDuration = 300;
 
 const IMAGE_CONCURRENCY = 4;
-const AUDIO_CONCURRENCY = 6;
 
 const MAX_TITLE_LEN = 200;
 
@@ -94,20 +93,14 @@ export async function POST(req: Request) {
     })
     .returning();
 
-  const audioPromise = mapLimit(
-    generatedScenes,
-    AUDIO_CONCURRENCY,
-    (s, idx) =>
-      generateSceneAudio(
-        s.subtitle,
-        `stories/${story.id}/scene-${idx}.wav`,
-        language,
-        level,
-        vox
-      ).catch((err) => {
-        console.error(`[scene ${idx}] audio failed:`, err);
-        return null as string | null;
-      })
+  const audioPromise = generateSceneAudioBatch(
+    generatedScenes.map((s, idx) => ({
+      subtitle: s.subtitle,
+      pathname: `stories/${story.id}/scene-${idx}.wav`,
+      language,
+      level,
+      gender: vox,
+    }))
   );
 
   // Scene 0 is rendered first because its bytes reference-guide the rest
@@ -155,18 +148,26 @@ export async function POST(req: Request) {
     }
   );
 
-  const audioUrls = await audioPromise;
+  const inserted = await db
+    .insert(scenes)
+    .values(
+      generatedScenes.map((s, idx) => ({
+        storyId: story.id,
+        subtitle: s.subtitle,
+        imagePrompt: s.imagePrompt,
+        imageUrl: imageUrls[idx],
+        audioUrl: null,
+        order: idx,
+      }))
+    )
+    .returning({ id: scenes.id, order: scenes.order });
 
-  await db.insert(scenes).values(
-    generatedScenes.map((s, idx) => ({
-      storyId: story.id,
-      subtitle: s.subtitle,
-      imagePrompt: s.imagePrompt,
-      imageUrl: imageUrls[idx],
-      audioUrl: audioUrls[idx],
-      order: idx,
-    }))
-  );
+  const audioUrls = await audioPromise;
+  await mapLimit(inserted, IMAGE_CONCURRENCY, async (scene) => {
+    const audioUrl = audioUrls[scene.order];
+    if (!audioUrl) return;
+    await db.update(scenes).set({ audioUrl }).where(eq(scenes.id, scene.id));
+  });
 
   return NextResponse.json({ id: story.id });
 }

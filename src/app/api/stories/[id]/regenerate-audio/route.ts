@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { scenes, stories } from "@/lib/db/schema";
-import { clampLevel, generateSceneAudio, type VoiceGender } from "@/lib/ai";
-import { mapLimitSettled } from "@/lib/concurrency";
+import { clampLevel, type VoiceGender } from "@/lib/ai";
+import { generateSceneAudioBatch } from "@/lib/audioBatch";
+import { mapLimit } from "@/lib/concurrency";
 
-export const maxDuration = 120;
-
-const AUDIO_CONCURRENCY = 6;
+export const maxDuration = 300;
 
 export async function POST(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
@@ -28,45 +27,43 @@ export async function POST(
     );
   if (!story) return new NextResponse("Not found", { status: 404 });
 
+  const missingOnly = new URL(req.url).searchParams.get("missing") === "1";
   const sceneRows = await db
     .select()
     .from(scenes)
-    .where(eq(scenes.storyId, story.id))
+    .where(
+      missingOnly
+        ? and(eq(scenes.storyId, story.id), isNull(scenes.audioUrl))
+        : eq(scenes.storyId, story.id)
+    )
     .orderBy(asc(scenes.order));
 
-  const results = await mapLimitSettled(
-    sceneRows,
-    AUDIO_CONCURRENCY,
-    async (s) => {
-      const pathname = `stories/${story.id}/${s.id}-${Date.now()}.wav`;
-      const audioUrl = await generateSceneAudio(
-        s.subtitle,
-        pathname,
-        story.language,
-        clampLevel(story.difficulty),
-        story.voice as VoiceGender
-      );
-      await db.update(scenes).set({ audioUrl }).where(eq(scenes.id, s.id));
-      return { id: s.id, audioUrl };
-    }
+  const level = clampLevel(story.difficulty);
+  const audioUrls = await generateSceneAudioBatch(
+    sceneRows.map((s) => ({
+      subtitle: s.subtitle,
+      pathname: `stories/${story.id}/${s.id}-${Date.now()}.wav`,
+      language: story.language,
+      level,
+      gender: story.voice as VoiceGender,
+    }))
   );
 
   const updated: { id: string; audioUrl: string }[] = [];
-  const errors: string[] = [];
-  for (const r of results) {
-    if (r.status === "fulfilled") {
-      updated.push(r.value);
-    } else {
-      errors.push(
-        r.reason instanceof Error ? r.reason.message : String(r.reason)
-      );
+  let failed = 0;
+  await mapLimit(sceneRows, 4, async (scene, index) => {
+    const audioUrl = audioUrls[index];
+    if (!audioUrl) {
+      failed++;
+      return;
     }
-  }
+    await db.update(scenes).set({ audioUrl }).where(eq(scenes.id, scene.id));
+    updated.push({ id: scene.id, audioUrl });
+  });
 
   return NextResponse.json({
     regenerated: updated.length,
-    failed: errors.length,
-    errors,
+    failed,
     scenes: updated,
   });
 }

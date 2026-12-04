@@ -3,17 +3,14 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { stories, scenes } from "@/lib/db/schema";
-import { clampLevel, generateSceneAudio } from "@/lib/ai";
+import { clampLevel } from "@/lib/ai";
+import { generateSceneAudioBatch } from "@/lib/audioBatch";
 import {
   CURRICULUM_PROGRAM,
   levelForGrade,
   resolveGrade,
 } from "@/lib/curriculum/levels";
-import { mapLimit } from "@/lib/concurrency";
-
 export const maxDuration = 300;
-
-const AUDIO_CONCURRENCY = 6;
 
 type SceneInput = { subtitle: string; imageUrl: string };
 
@@ -75,20 +72,14 @@ export async function POST(req: Request) {
     })
     .returning();
 
-  const audioUrls = await mapLimit(
-    uploadedScenes,
-    AUDIO_CONCURRENCY,
-    (s, idx) =>
-      generateSceneAudio(
-        s.subtitle.trim(),
-        `stories/${story.id}/scene-${idx}.wav`,
-        language,
-        level,
-        voice
-      ).catch((err) => {
-        console.error(`[upload scene ${idx}] audio failed:`, err);
-        return null as string | null;
-      })
+  const audioUrls = await generateSceneAudioBatch(
+    uploadedScenes.map((s, idx) => ({
+      subtitle: s.subtitle.trim(),
+      pathname: `stories/${story.id}/scene-${idx}.wav`,
+      language,
+      level,
+      gender: voice,
+    }))
   );
 
   await db.insert(scenes).values(

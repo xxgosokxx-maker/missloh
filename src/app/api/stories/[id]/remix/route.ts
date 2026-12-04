@@ -3,17 +3,14 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { stories, scenes } from "@/lib/db/schema";
 import { and, asc, eq } from "drizzle-orm";
-import { clampLevel, generateSceneAudio, regenerateSubtitles } from "@/lib/ai";
+import { clampLevel, regenerateSubtitles } from "@/lib/ai";
+import { generateSceneAudioBatch } from "@/lib/audioBatch";
 import {
   CURRICULUM_PROGRAM,
   levelForGrade,
   resolveGrade,
 } from "@/lib/curriculum/levels";
-import { mapLimit } from "@/lib/concurrency";
-
 export const maxDuration = 300;
-
-const AUDIO_CONCURRENCY = 6;
 
 export async function POST(
   req: Request,
@@ -80,31 +77,24 @@ export async function POST(
     })
     .returning();
 
-  const sceneInserts = await mapLimit(
-    sourceScenes,
-    AUDIO_CONCURRENCY,
-    async (sourceScene, idx) => {
-      const subtitle = newSubtitles[idx] ?? "";
-      const audioUrl = await generateSceneAudio(
-        subtitle,
-        `stories/${newStory.id}/scene-${idx}.wav`,
-        language,
-        level,
-        vox
-      ).catch((err) => {
-        console.error(`[remix scene ${idx}] audio failed:`, err);
-        return null;
-      });
-      return {
-        storyId: newStory.id,
-        subtitle,
-        imagePrompt: sourceScene.imagePrompt,
-        imageUrl: sourceScene.imageUrl,
-        audioUrl,
-        order: idx,
-      };
-    }
+  const audioUrls = await generateSceneAudioBatch(
+    sourceScenes.map((_, idx) => ({
+      subtitle: newSubtitles[idx] ?? "",
+      pathname: `stories/${newStory.id}/scene-${idx}.wav`,
+      language,
+      level,
+      gender: vox,
+    }))
   );
+
+  const sceneInserts = sourceScenes.map((sourceScene, idx) => ({
+    storyId: newStory.id,
+    subtitle: newSubtitles[idx] ?? "",
+    imagePrompt: sourceScene.imagePrompt,
+    imageUrl: sourceScene.imageUrl,
+    audioUrl: audioUrls[idx],
+    order: idx,
+  }));
 
   await db.insert(scenes).values(sceneInserts);
   return NextResponse.json({ id: newStory.id });
